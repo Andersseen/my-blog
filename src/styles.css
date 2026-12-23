@@ -31,24 +31,25 @@
 }
 
 /*
- * The blog's own Volt UI palette (`voltCustomColor('andersseen')` in app.config.ts): the honey and
- * ink of the Astro site, as Volt's semantic tokens. Every colour on the site and in the admin
- * comes from here; a new token needs both blocks.
+ * The blog's own Volt UI palette (`voltCustomColor('andersseen')` in app.config.ts): ink and honey.
+ * Dark puts honey on ink; light turns it round, with honey as a field and ink for text and actions,
+ * because honey is unreadable as text on white. Every colour on the site and in the admin comes from
+ * here; a new token needs both blocks.
  */
 :root[data-color='andersseen'] {
-  --background: hsl(44 52% 90%);
-  --foreground: hsl(28 38% 12%);
-  --surface: hsl(46 42% 95%);
-  --surface-foreground: hsl(28 38% 12%);
-  --muted: hsl(43 33% 87%);
-  --muted-foreground: hsl(30 24% 29%);
-  --border: hsl(40 38% 74%);
-  --input: hsl(34 28% 48%);
-  --ring: hsl(34 80% 36%);
-  --primary: hsl(31 82% 29%);
-  --primary-foreground: hsl(0 0% 100%);
-  --secondary: hsl(43 70% 84%);
-  --secondary-foreground: hsl(26 70% 19%);
+  --background: hsl(45 25% 97%);
+  --foreground: hsl(38 30% 9%);
+  --surface: hsl(0 0% 100%);
+  --surface-foreground: hsl(38 30% 9%);
+  --muted: hsl(45 18% 92%);
+  --muted-foreground: hsl(38 14% 30%);
+  --border: hsl(42 14% 82%);
+  --input: hsl(40 10% 48%);
+  --ring: hsl(38 30% 9%);
+  --primary: hsl(38 28% 11%);
+  --primary-foreground: hsl(46 95% 68%);
+  --secondary: hsl(46 94% 62%);
+  --secondary-foreground: hsl(38 30% 9%);
   --destructive: hsl(0 70% 42%);
   --destructive-foreground: hsl(0 0% 100%);
   --error: hsl(0 70% 42%);
@@ -59,14 +60,21 @@
   --warning-foreground: hsl(30 30% 12%);
   --info: hsl(212 84% 38%);
   --info-foreground: hsl(0 0% 100%);
-  --glow-warm: hsl(38 82% 58% / 0.32);
-  --glow-cool: hsl(164 62% 32% / 0.16);
+  --masthead: hsl(46 94% 60%);
+  --masthead-foreground: hsl(38 30% 9%);
+  --header: var(--masthead);
+  --header-border: transparent;
+  --highlight: hsl(44 95% 52%);
+  --glow-warm: transparent;
+  --glow-cool: transparent;
   --code-keyword: hsl(338 72% 36%);
   --code-string: hsl(160 72% 23%);
   --code-value: hsl(212 80% 36%);
 }
 
-.dark[data-color='andersseen'] {
+/* `on-cover`: article tiles are ink in both themes, so their pictures and titles look the same. */
+.dark[data-color='andersseen'],
+:root[data-color='andersseen'] .on-cover {
   --background: hsl(38 20% 8%);
   --foreground: hsl(45 15% 95%);
   --surface: hsl(38 18% 12%);
@@ -90,6 +98,11 @@
   --warning-foreground: hsl(30 30% 12%);
   --info: hsl(212 86% 70%);
   --info-foreground: hsl(30 30% 12%);
+  --masthead: transparent;
+  --masthead-foreground: hsl(45 80% 65%);
+  --header: color-mix(in oklab, var(--background) 80%, transparent);
+  --header-border: var(--border);
+  --highlight: hsl(45 80% 65%);
   --glow-warm: hsl(40 80% 40% / 0.2);
   --glow-cool: hsl(160 65% 40% / 0.1);
   --code-keyword: hsl(338 85% 76%);
@@ -108,7 +121,62 @@
   }
 }
 
+@utility shadow-cover {
+  box-shadow: 0 24px 48px -24px hsl(38 40% 6% / 0.55);
+}
+
 @layer components {
+  .site-header {
+    border-bottom: 1px solid var(--header-border);
+    background: var(--header);
+    backdrop-filter: blur(16px);
+  }
+
+  .nav-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.75rem;
+    font-size: 1.125rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  /* Andrii's mark, the one on the portfolio, painted with the text colour. */
+  .logo-mark {
+    background: currentColor;
+    mask: url('/favicon.svg') center / contain no-repeat;
+  }
+
+  /* Joins the header and bleeds to both edges; the shadow does it without a scrollbar. */
+  .masthead {
+    margin-top: -1.5rem;
+    padding-block: clamp(1rem, 3vw, 2.5rem) clamp(3.5rem, 10vw, 8rem);
+    background: var(--masthead);
+    box-shadow: 0 0 0 100vmax var(--masthead);
+    clip-path: inset(0 -100vmax);
+    container-type: inline-size;
+
+    @media (width >= 40rem) {
+      margin-top: -2rem;
+    }
+  }
+
+  /* Ten letters that span the page at any width. */
+  .masthead-name {
+    color: var(--masthead-foreground);
+    font-size: 21.6cqw;
+    font-weight: 700;
+    line-height: 0.85;
+    letter-spacing: -0.03em;
+    margin-left: -0.02em;
+    white-space: nowrap;
+  }
+
+  .masthead-overlap {
+    margin-top: calc(-1 * clamp(3.5rem, 10vw, 8rem));
+  }
+
   .site-backdrop {
     background:
       radial-gradient(1100px 460px at 8% -4%, var(--glow-warm), transparent 65%),
@@ -137,7 +205,7 @@
     }
   }
 
-  :is(.nav-link, .post-link):focus-visible {
+  :is(.nav-link, .nav-brand, .post-link):focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
@@ -157,13 +225,13 @@
     filter: none;
   }
 
-  /* Solid where the text sits, so a title reads on any picture. */
+  /* Behind the text itself, so it reads on any picture however many lines it takes. */
   .cover-scrim {
     background: linear-gradient(
       to top,
-      var(--surface) 25%,
-      color-mix(in oklab, var(--surface) 88%, transparent) 50%,
-      transparent 90%
+      var(--surface),
+      color-mix(in oklab, var(--surface) 88%, transparent) calc(100% - 5rem),
+      transparent
     );
   }
 
@@ -207,8 +275,9 @@
     }
 
     a {
-      color: var(--primary);
       text-decoration: underline;
+      text-decoration-color: var(--highlight);
+      text-decoration-thickness: 2px;
       text-underline-offset: 0.2em;
     }
 

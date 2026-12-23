@@ -25,7 +25,7 @@ import { PostMeta } from './post-meta';
       <div [class]="layoutClasses(group.layout)" [attr.data-layout]="group.layout">
         @for (post of group.posts; track post.id) {
           <app-post-link
-            [class]="postClasses(group.layout, $index, group.posts.length)"
+            [class]="'on-cover ' + postClasses(group.layout, $index, group.posts.length)"
             [post]="post"
             moveWhileHover="lift"
           >
@@ -41,11 +41,12 @@ import { PostMeta } from './post-meta';
                   decoding="async"
                   class="cover absolute inset-0 -z-20 size-full object-cover"
                 />
-                <div class="cover-scrim absolute inset-0 -z-10"></div>
               }
-              <div class="flex flex-col gap-2 p-5 md:p-6">
+              <div [class]="'flex flex-col gap-2 p-5 md:p-6 ' + (post.image ? 'cover-scrim pt-20 md:pt-20' : '')">
                 <app-post-meta [post]="post" />
-                <h2 [class]="'leading-tight font-bold tracking-tight text-pretty ' + titleSize(group.layout, $index)">
+                <h2
+                  [attr.aria-level]="headingLevel()"
+                  [class]="'leading-tight font-bold tracking-tight text-pretty ' + titleSize(group.layout, $index)">
                   {{ post.title }}
                 </h2>
                 @if (post.description && showsDescription(group.layout, $index)) {
@@ -61,6 +62,7 @@ import { PostMeta } from './post-meta';
 })
 export class PostGrid {
   readonly posts = input.required<readonly PostSummary[]>();
+  readonly headingLevel = input<2 | 3>(2);
   protected readonly groups = computed(() => generatePostGroups(this.posts()));
   protected readonly layoutClasses = getLayoutClasses;
   protected readonly postClasses = getPostClasses;

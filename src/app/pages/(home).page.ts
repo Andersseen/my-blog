@@ -2,67 +2,70 @@ import { injectLoad } from '@analogjs/router';
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { VoltCard, VoltNativeButton } from '@voltui/components/quartz';
-import { MoveInViewDirective } from 'angular-movement';
+import { VoltNativeButton } from '@voltui/components/quartz';
+import { MoveScrollDirective } from 'angular-movement';
 
-import { PostCard } from '../blog/post-card';
+import { LeadPost } from '../blog/lead-post';
+import { PostGrid } from '../blog/post-grid';
 import { injectAppI18n } from '../i18n/i18n';
 import { SeoService } from '../seo/seo.service';
-import { SITE_TITLE } from '../site';
+import { AUTHOR_NAME, SITE_TITLE } from '../site';
 import type { load } from './(home).server';
 
+/** Laid out like a magazine cover: the name is the masthead and the newest article sits over it. */
 @Component({
   selector: 'app-home-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, VoltCard, VoltNativeButton, MoveInViewDirective, PostCard],
+  imports: [RouterLink, VoltNativeButton, MoveScrollDirective, LeadPost, PostGrid],
   template: `
-    <section class="grid gap-5 md:grid-cols-3">
-      <volt-card class="flex flex-col justify-center gap-6 p-6 sm:p-10 md:col-span-2">
-        <h1 class="text-3xl leading-[1.1] font-bold tracking-tight text-balance sm:text-5xl">
-          {{ i18n.t('home.headline') }}
-        </h1>
-        <p class="max-w-prose text-lg text-muted-foreground">{{ i18n.t('home.description') }}</p>
-        <a voltButton size="lg" class="min-h-11 self-start" [routerLink]="i18n.path('/blog')">{{
+    <div class="masthead" [moveScroll]="undefined" #scroll="moveScroll" [moveScrollOffset]="['0 0', '1 0']">
+      <!-- Scrolls slower than the page, so the article slides over it. -->
+      <h1 class="masthead-name" [style.translate]="'0 ' + scroll.progress() * 45 + '%'">
+        {{ author }}
+      </h1>
+    </div>
+
+    <div class="grid gap-x-10 gap-y-8 lg:grid-cols-12">
+      @if (lead(); as post) {
+        <app-lead-post class="masthead-overlap lg:col-span-8 lg:col-start-5" [post]="post" />
+      }
+      <div class="flex flex-col items-start gap-6 lg:col-span-4 lg:col-start-1 lg:row-start-1 lg:pt-8">
+        <p class="text-2xl leading-snug font-bold tracking-tight text-pretty">
+          {{ i18n.t('meta.siteDescription') }}
+        </p>
+        <a voltButton size="lg" class="min-h-11" [routerLink]="i18n.path('/blog')">{{
           i18n.t('nav.blog')
         }}</a>
-      </volt-card>
+      </div>
+    </div>
 
-      <volt-card class="p-6 sm:p-8">
-        <h2 class="text-xl font-bold tracking-tight">{{ i18n.t('home.editorialTitle') }}</h2>
-        <ul class="mt-4 divide-y divide-border">
-          @for (point of editorial(); track $index) {
-            <li class="py-3">{{ point }}</li>
-          }
-        </ul>
-      </volt-card>
-    </section>
-
-    @if (posts().length) {
-      <section class="mt-14">
-        <div class="mb-6 flex items-end justify-between gap-4">
-          <div>
-            <h2 class="text-2xl font-bold tracking-tight">{{ i18n.t('blog.latestTitle') }}</h2>
-            <p class="text-muted-foreground">{{ i18n.t('blog.latestDescription') }}</p>
-          </div>
-          <a voltButton variant="outline" class="min-h-11" [routerLink]="i18n.path('/blog')">{{
-            i18n.t('nav.blog')
-          }}</a>
-        </div>
-        <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          @for (post of posts(); track post.id) {
-            <li moveInView="fade-up" [moveDelay]="$index * 60">
-              <app-post-card [post]="post" />
-            </li>
-          }
-        </ul>
+    @if (rest().length) {
+      <section class="mt-16 sm:mt-20">
+        <h2 class="mb-6 text-3xl font-bold tracking-tight sm:text-4xl">
+          {{ i18n.t('blog.latestTitle') }}
+        </h2>
+        <app-post-grid [posts]="rest()" [headingLevel]="3" />
       </section>
     }
+
+    <section class="mt-16 grid gap-x-10 gap-y-4 sm:mt-20 lg:grid-cols-12">
+      <h2 class="text-3xl font-bold tracking-tight sm:text-4xl lg:col-span-4">
+        {{ i18n.t('home.editorialTitle') }}
+      </h2>
+      <ul class="divide-y divide-border border-y border-border text-xl lg:col-span-8">
+        @for (point of editorial(); track $index) {
+          <li class="py-4 text-pretty">{{ point }}</li>
+        }
+      </ul>
+    </section>
   `,
 })
 export default class HomePage {
   protected readonly i18n = injectAppI18n();
   private readonly data = toSignal(injectLoad<typeof load>(), { requireSync: true });
-  protected readonly posts = computed(() => this.data().posts);
+  protected readonly lead = computed(() => this.data().posts[0]);
+  protected readonly rest = computed(() => this.data().posts.slice(1));
+  protected readonly author = AUTHOR_NAME;
   protected readonly editorial = computed(() => [
     this.i18n.t('home.editorialPoint1'),
     this.i18n.t('home.editorialPoint2'),

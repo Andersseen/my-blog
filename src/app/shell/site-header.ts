@@ -20,7 +20,7 @@ type Locale = 'es' | 'en' | 'uk';
 @Component({
   selector: 'app-site-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'sticky top-0 z-40 block border-b border-border bg-surface/85 backdrop-blur-lg' },
+  host: { class: 'sticky top-0 z-40 block site-header' },
   imports: [
     RouterLink,
     RouterLinkActive,
@@ -35,9 +35,9 @@ type Locale = 'es' | 'en' | 'uk';
   ],
   template: `
     <header class="shell flex min-h-16 items-center justify-between gap-3 py-2">
-      <a [routerLink]="i18n.path('/')" class="flex min-h-11 flex-col justify-center leading-tight">
-        <span class="font-bold tracking-tight text-primary sm:text-lg">{{ title }}</span>
-        <span class="text-xs text-muted-foreground max-sm:hidden">&#64;{{ username }}</span>
+      <a [routerLink]="i18n.path('/')" [attr.aria-label]="title + ' @' + username" class="nav-brand">
+        <span class="logo-mark size-8" aria-hidden="true"></span>
+        <span class="max-sm:sr-only">&#64;{{ username }}</span>
       </a>
 
       <div class="flex items-center gap-1 sm:gap-2">
