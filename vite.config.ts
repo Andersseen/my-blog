@@ -29,10 +29,6 @@ export default defineConfig(({ mode }) => ({
   build: { target: ['es2022'] },
   resolve: { mainFields: ['module'] },
   plugins: [
-    glossaCatalogs({
-      url: catalogUrl,
-      ...(catalogsDirectory && { directory: catalogsDirectory }),
-    }),
     ...(mode === 'test' || catalogsDirectory
       ? []
       : [
@@ -46,6 +42,15 @@ export default defineConfig(({ mode }) => ({
             remote: I18N_PROJECT.remote,
             locales: I18N_PROJECT.locales,
             sourceLocale: I18N_PROJECT.sourceLocale,
+          }),
+        ]),
+    ...(mode === 'test'
+      ? []
+      : [
+          glossaCatalogs({
+            locales: I18N_PROJECT.locales,
+            url: catalogUrl,
+            ...(catalogsDirectory && { directory: catalogsDirectory }),
           }),
         ]),
     // ForgeCMS and Volt UI ship partial Ivy: the Angular linker finishes the job.
