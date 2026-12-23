@@ -43,12 +43,16 @@ export async function getRuntime(event: H3Event): Promise<BlogRuntime> {
   return (await getCms(resolveCloudflareEnv<ServerEnv>(event))).runtime;
 }
 
-async function build(env: ServerEnv): Promise<Cms> {
+async function build(bindings: ServerEnv): Promise<Cms> {
+  // Nobody can have an account in a preview, so its sessions need no lasting secret. It belongs in the
+  // environment itself: `runtime.init()` initialises the auth adapter again from there.
+  const env: ServerEnv =
+    bindings.CMS_STORAGE === 'memory'
+      ? { ...bindings, AUTH_SECRET: crypto.randomUUID() + crypto.randomUUID() }
+      : bindings;
   const { database, storage } = await adapters(env);
   const auth = new UsersCollectionAuthAdapter({ devMode: import.meta.dev === true }).init({
     ...env,
-    // Nobody can have an account in a preview, so its sessions need no lasting secret.
-    ...(env.CMS_STORAGE === 'memory' && { AUTH_SECRET: crypto.randomUUID() + crypto.randomUUID() }),
     userDatabase: database,
   });
 

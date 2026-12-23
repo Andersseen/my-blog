@@ -24,8 +24,8 @@
 - **ForgeCMS** the docs recommend Analog 3, but `@etyma/analog` 1.1 requires Analog 2.
 - **ForgeCMS** localized rich text (1.12) is not on npm yet; articles here have one language.
 - **Etyma** a locale cannot be served under another prefix (`uk` at `/ua`), as `@etyma/astro` could.
-- **Etyma** `() => import('./es.json')` renders keys instead of text once Wrangler has bundled the
-  Worker: esbuild inlines the import as an object without `Symbol.toStringTag` or `__esModule`, which
+- **Etyma** `() => import('./es.json')` renders keys instead of text when
+  `wrangler pages dev` bundles the Worker: esbuild inlines the import as an object without `Symbol.toStringTag` or `__esModule`, which
   `toMessageSource` needs to unwrap `default`. Here the loaders unwrap it themselves.
 - **Volt UI** mixes `card`, `border` and `input` in oklch, so a warm dark palette gets maroon cards.
   Overridden in `src/styles.css`; the portfolio needed the same fix.
