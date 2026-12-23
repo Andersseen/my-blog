@@ -52,11 +52,9 @@ Both need `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, as environment or 
 
 ## First deploy
 
-Do this once, **before** merging to `main` (which deploys).
+The D1 database `my-blog` and the R2 bucket `my-blog-media` already exist. Do this once, **before** merging to `main` (which deploys).
 
 ```bash
-pnpm wrangler d1 create my-blog              # paste the id into wrangler.toml
-pnpm wrangler r2 bucket create my-blog-media
 pnpm wrangler pages secret put AUTH_SECRET --project-name my-blog   # openssl rand -base64 48
 pnpm wrangler pages secret put SETUP_TOKEN --project-name my-blog   # openssl rand -hex 24
 ```

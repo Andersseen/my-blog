@@ -4,7 +4,7 @@
 
 ## Before the first deploy
 
-- D1 id in `wrangler.toml` is a placeholder. See "First deploy" in the README.
+- Production still needs `AUTH_SECRET` and `SETUP_TOKEN`. See "First deploy" in the README.
 - Not verified, because it needs the real account: reading Medium's feed from Cloudflare's network,
   and CPU time per request on the free plan.
 

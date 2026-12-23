@@ -4,13 +4,13 @@ pages_build_output_dir = "dist/analog/public"
 compatibility_date = "2026-05-15"
 compatibility_flags = ["nodejs_compat"]
 
-# ForgeCMS data: `wrangler d1 create my-blog`, then paste the id.
+# ForgeCMS data.
 [[d1_databases]]
 binding = "DB"
 database_name = "my-blog"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "2366939e-21a2-48f2-ad54-73d41d7c81d6"
 
-# ForgeCMS uploads: `wrangler r2 bucket create my-blog-media`. Keep the bucket private.
+# ForgeCMS uploads. Keep the bucket private.
 [[r2_buckets]]
 binding = "BUCKET"
 bucket_name = "my-blog-media"
