@@ -18,3 +18,12 @@ bucket_name = "my-blog-media"
 # Secrets (`wrangler pages secret put <NAME>`; locally, `.dev.vars`):
 #   AUTH_SECRET  signs admin sessions, at least 32 bytes
 #   SETUP_TOKEN  creates the first administrator, at least 16 characters; delete it afterwards
+
+# Pull request previews. No bindings on purpose: the content lives in memory and starts from the seed,
+# so a pull request can never read or change production data.
+[env.preview]
+d1_databases = []
+r2_buckets = []
+
+[env.preview.vars]
+CMS_STORAGE = "memory"

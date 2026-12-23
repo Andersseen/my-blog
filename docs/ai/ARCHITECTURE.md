@@ -24,7 +24,7 @@ reader ─► Cloudflare Pages ─┬─ /assets, /fonts, /images … static fil
   30 minutes. If Medium fails, the saved copy is served.
 
 `cms/runtime.ts` builds one runtime per isolate, on the first request: D1 and R2 in any build, memory
-only under `pnpm dev`. A build without its bindings fails with 503; it never falls back to memory.
+only under `pnpm dev` and in pull request previews (`CMS_STORAGE`). A production build without its bindings fails with 503; it never falls back to memory.
 `cms/seed.ts` imports the article of the old site, only while there is no administrator.
 
 ## Languages

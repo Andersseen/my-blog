@@ -41,6 +41,15 @@ pnpm admin:create               # first administrator; SETUP_TOKEN is in .dev.va
 The build reads Glossa. Without network, point `GLOSSA_CATALOGS_DIR` to a folder with `es.json`,
 `en.json` and `uk.json`.
 
+## Environments
+
+| Environment  | When                 | Address                                     | Content              |
+| ------------ | -------------------- | ------------------------------------------- | -------------------- |
+| `preview`    | Every pull request   | `https://pr-<number>.my-blog-6vo.pages.dev` | In memory, from seed |
+| `production` | Every push to `main` | https://andersseen.dev                      | D1 and R2            |
+
+Both need `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, as environment or repository secrets.
+
 ## First deploy
 
 Do this once, **before** merging to `main` (which deploys).
@@ -48,15 +57,15 @@ Do this once, **before** merging to `main` (which deploys).
 ```bash
 pnpm wrangler d1 create my-blog              # paste the id into wrangler.toml
 pnpm wrangler r2 bucket create my-blog-media
-pnpm wrangler pages secret put AUTH_SECRET --project-name <project>   # openssl rand -base64 48
-pnpm wrangler pages secret put SETUP_TOKEN --project-name <project>   # openssl rand -hex 24
+pnpm wrangler pages secret put AUTH_SECRET --project-name my-blog   # openssl rand -base64 48
+pnpm wrangler pages secret put SETUP_TOKEN --project-name my-blog   # openssl rand -hex 24
 ```
 
 After the deploy:
 
 ```bash
 pnpm admin:create https://andersseen.dev
-pnpm wrangler pages secret delete SETUP_TOKEN --project-name <project>
+pnpm wrangler pages secret delete SETUP_TOKEN --project-name my-blog
 pnpm wrangler delete --name my-blog-medium-sync   # the old cron Worker, no longer used
 ```
 

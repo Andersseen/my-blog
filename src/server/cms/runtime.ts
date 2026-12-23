@@ -17,6 +17,8 @@ export interface ServerEnv {
   BUCKET?: R2Bucket;
   AUTH_SECRET?: string;
   SETUP_TOKEN?: string;
+  /** `memory` in pull request previews (`[env.preview]` in wrangler.toml). Never set in production. */
+  CMS_STORAGE?: string;
 }
 
 export type BlogRuntime = ForgeCmsRuntime<ServerEnv>;
@@ -45,6 +47,8 @@ async function build(env: ServerEnv): Promise<Cms> {
   const { database, storage } = await adapters(env);
   const auth = new UsersCollectionAuthAdapter({ devMode: import.meta.dev === true }).init({
     ...env,
+    // Nobody can have an account in a preview, so its sessions need no lasting secret.
+    ...(env.CMS_STORAGE === 'memory' && { AUTH_SECRET: crypto.randomUUID() + crypto.randomUUID() }),
     userDatabase: database,
   });
 
@@ -66,9 +70,9 @@ async function build(env: ServerEnv): Promise<Cms> {
   return { runtime, throttle };
 }
 
-/** D1 + R2. `pnpm dev` has no bindings and uses memory instead; a build without them must fail. */
+/** D1 + R2. `pnpm dev` and previews use memory; any other build without bindings must fail. */
 async function adapters(env: ServerEnv) {
-  if (import.meta.dev && !env.DB) {
+  if (env.CMS_STORAGE === 'memory' || (import.meta.dev && !env.DB)) {
     const { InMemoryDatabaseAdapter } = await import('@forge-cms/db');
     const { InMemoryStorageAdapter } = await import('@forge-cms/storage');
     return { database: new InMemoryDatabaseAdapter(), storage: new InMemoryStorageAdapter() };
