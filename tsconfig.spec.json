@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./dist/out-tsc/spec",
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  },
+  "include": [
+    "src/**/*.d.ts",
+    "tests/**/*.ts",
+    "build/**/*.ts",
+    "vite.config.ts",
+    "playwright.config.ts"
+  ]
+}

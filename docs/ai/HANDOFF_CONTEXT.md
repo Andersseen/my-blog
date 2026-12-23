@@ -1,5 +1,7 @@
 # HANDOFF_CONTEXT — Transfer note for future sessions
 
+> **History.** Describes the Astro site that ADR-008 replaced. Do not follow it.
+
 > Snapshot: 2026-07-16.
 > Purpose: give the next session enough context to continue without re-analyzing the whole repo.
 > Still verify anything that may have changed: dependencies, Medium feed behavior, tests, and

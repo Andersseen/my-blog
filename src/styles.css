@@ -1,0 +1,276 @@
+@import 'tailwindcss';
+@import '@voltui/components/themes/core.css';
+@import '@voltui/components/themes/styles/soft.css';
+
+/* The ForgeCMS admin ships its Tailwind classes inside its templates. */
+@source '../node_modules/@forge-cms/admin/dist';
+
+@font-face {
+  font-family: 'Atkinson';
+  src: url('/fonts/atkinson-regular.woff') format('woff');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Atkinson';
+  src: url('/fonts/atkinson-bold.woff') format('woff');
+  font-weight: 700;
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: 'Atkinson', system-ui, sans-serif;
+}
+
+/* Volt mixes these in oklch, which turns the dark cards maroon with this palette. */
+@theme inline {
+  --color-card: var(--surface);
+  --color-border: var(--border);
+  --color-input: var(--input);
+}
+
+/*
+ * The blog's own Volt UI palette (`voltCustomColor('andersseen')` in app.config.ts): the honey and
+ * ink of the Astro site, as Volt's semantic tokens. Every colour on the site and in the admin
+ * comes from here; a new token needs both blocks.
+ */
+:root[data-color='andersseen'] {
+  --background: hsl(44 52% 90%);
+  --foreground: hsl(28 38% 12%);
+  --surface: hsl(46 42% 95%);
+  --surface-foreground: hsl(28 38% 12%);
+  --muted: hsl(43 33% 87%);
+  --muted-foreground: hsl(30 24% 29%);
+  --border: hsl(40 38% 74%);
+  --input: hsl(34 28% 48%);
+  --ring: hsl(34 80% 36%);
+  --primary: hsl(31 82% 29%);
+  --primary-foreground: hsl(0 0% 100%);
+  --secondary: hsl(43 70% 84%);
+  --secondary-foreground: hsl(26 70% 19%);
+  --destructive: hsl(0 70% 42%);
+  --destructive-foreground: hsl(0 0% 100%);
+  --error: hsl(0 70% 42%);
+  --error-foreground: hsl(0 0% 100%);
+  --success: hsl(160 68% 25%);
+  --success-foreground: hsl(0 0% 100%);
+  --warning: hsl(42 92% 46%);
+  --warning-foreground: hsl(30 30% 12%);
+  --info: hsl(212 84% 38%);
+  --info-foreground: hsl(0 0% 100%);
+  --glow-warm: hsl(38 82% 58% / 0.32);
+  --glow-cool: hsl(164 62% 32% / 0.16);
+  --code-keyword: hsl(338 72% 36%);
+  --code-string: hsl(160 72% 23%);
+  --code-value: hsl(212 80% 36%);
+}
+
+.dark[data-color='andersseen'] {
+  --background: hsl(38 20% 8%);
+  --foreground: hsl(45 15% 95%);
+  --surface: hsl(38 18% 12%);
+  --surface-foreground: hsl(45 15% 95%);
+  --muted: hsl(38 16% 18%);
+  --muted-foreground: hsl(40 20% 75%);
+  --border: hsl(39 22% 25%);
+  --input: hsl(40 18% 46%);
+  --ring: hsl(45 80% 65%);
+  --primary: hsl(45 80% 65%);
+  --primary-foreground: hsl(30 30% 12%);
+  --secondary: hsl(38 30% 22%);
+  --secondary-foreground: hsl(48 95% 84%);
+  --destructive: hsl(0 80% 70%);
+  --destructive-foreground: hsl(30 30% 10%);
+  --error: hsl(0 80% 70%);
+  --error-foreground: hsl(30 30% 10%);
+  --success: hsl(160 60% 50%);
+  --success-foreground: hsl(30 30% 12%);
+  --warning: hsl(42 90% 58%);
+  --warning-foreground: hsl(30 30% 12%);
+  --info: hsl(212 86% 70%);
+  --info-foreground: hsl(30 30% 12%);
+  --glow-warm: hsl(40 80% 40% / 0.2);
+  --glow-cool: hsl(160 65% 40% / 0.1);
+  --code-keyword: hsl(338 85% 76%);
+  --code-string: hsl(160 55% 62%);
+  --code-value: hsl(212 90% 76%);
+}
+
+@utility shell {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+
+  @media (width >= 40rem) {
+    padding-inline: 2rem;
+  }
+}
+
+@layer components {
+  .site-backdrop {
+    background:
+      radial-gradient(1100px 460px at 8% -4%, var(--glow-warm), transparent 65%),
+      radial-gradient(900px 360px at 95% 4%, var(--glow-cool), transparent 60%);
+  }
+
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+    border-radius: 0.5rem;
+    color: var(--muted-foreground);
+
+    &:hover,
+    &.nav-active {
+      color: var(--foreground);
+    }
+
+    &.nav-active {
+      font-weight: 700;
+      text-decoration: underline;
+      text-decoration-color: var(--primary);
+      text-decoration-thickness: 2px;
+      text-underline-offset: 0.4em;
+    }
+  }
+
+  :is(.nav-link, .post-link):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .post-link {
+    display: block;
+    height: 100%;
+    border-radius: 1rem;
+  }
+
+  .cover {
+    filter: grayscale(1);
+    transition: filter 0.4s ease;
+  }
+
+  .post-link:is(:hover, :focus-visible) .cover {
+    filter: none;
+  }
+
+  /* Solid where the text sits, so a title reads on any picture. */
+  .cover-scrim {
+    background: linear-gradient(
+      to top,
+      var(--surface) 25%,
+      color-mix(in oklab, var(--surface) 88%, transparent) 50%,
+      transparent 90%
+    );
+  }
+
+  .article-body {
+    display: block;
+    font-size: 1.125rem;
+    line-height: 1.75;
+
+    :is(p, ul, ol, blockquote, figure, img) {
+      margin-block: 1.25em;
+    }
+
+    :is(h2, h3, h4) {
+      margin-block: 2em 0.6em;
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+      text-wrap: balance;
+    }
+
+    h2 {
+      font-size: 1.625rem;
+    }
+
+    h3 {
+      font-size: 1.3rem;
+    }
+
+    ul {
+      padding-inline-start: 1.4em;
+      list-style: disc;
+    }
+
+    ol {
+      padding-inline-start: 1.4em;
+      list-style: decimal;
+    }
+
+    li :is(p, ul, ol) {
+      margin-block: 0.35em;
+    }
+
+    a {
+      color: var(--primary);
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+
+    blockquote {
+      padding: 1rem 1.25rem;
+      border-radius: 0.75rem;
+      background: var(--muted);
+    }
+
+    img {
+      width: 100%;
+      height: auto;
+      border-radius: 0.75rem;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.875em;
+    }
+
+    :not(pre) > code {
+      padding: 0.15em 0.4em;
+      border-radius: 0.35em;
+      background: var(--muted);
+      overflow-wrap: anywhere;
+    }
+
+    .code {
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      background: var(--surface);
+
+      figcaption {
+        padding: 0.5rem 1rem;
+        border-bottom: 1px solid var(--border);
+        color: var(--muted-foreground);
+        font-family: var(--font-mono);
+        font-size: 0.8125rem;
+      }
+
+      pre {
+        overflow-x: auto;
+        padding: 1rem;
+        line-height: 1.6;
+      }
+    }
+
+    .token:is(.comment, .prolog) {
+      color: var(--muted-foreground);
+    }
+
+    .token:is(.keyword, .tag, .atrule, .important) {
+      color: var(--code-keyword);
+    }
+
+    .token:is(.string, .attr-value, .template-string, .selector) {
+      color: var(--code-string);
+    }
+
+    .token:is(.number, .boolean, .function, .class-name, .property, .attr-name) {
+      color: var(--code-value);
+    }
+  }
+}

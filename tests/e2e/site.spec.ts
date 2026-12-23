@@ -1,0 +1,134 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+const POST = '/blog/building-this-blog-as-a-product';
+const POST_TITLE = 'Building This Blog As A Product';
+
+/** Fails a test when the page logs an error, hydration mismatches included. */
+function collectErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => {
+    // Medium's images are not ours to test, and CI may not reach them.
+    if (message.type() === 'error' && !message.text().includes('Failed to load resource')) {
+      errors.push(message.text());
+    }
+  });
+  return errors;
+}
+
+for (const [prefix, lang, ogLocale] of [
+  ['', 'es', 'es_ES'],
+  ['/en', 'en', 'en_US'],
+  ['/uk', 'uk', 'uk_UA'],
+] as const) {
+  test(`${lang}: home, index and article are rendered on the server`, async ({ page, request }) => {
+    const errors = collectErrors(page);
+    for (const path of [prefix || '/', `${prefix}/blog`, `${prefix}${POST}`]) {
+      const html = await (await request.get(path)).text();
+      expect(html).toContain(`<html lang="${lang}"`);
+      expect(html).toContain(POST_TITLE);
+      // An untranslated message renders as its key.
+      expect(html).not.toMatch(/>\s*(?:nav|home|blog|footer)\.[a-z]+\w*\s*</i);
+
+      await page.goto(path);
+      const canonical = `https://andersseen.dev${path}`;
+      await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', canonical);
+      await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', ogLocale);
+      const hreflangs = await page
+        .locator('link[rel=alternate][hreflang]')
+        .evaluateAll(links => links.map(link => link.getAttribute('hreflang')));
+      expect(hreflangs.sort()).toEqual(['en', 'es', 'uk', 'x-default']);
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+test('the article keeps its structured data and image', async ({ page }) => {
+  await page.goto(POST);
+  await expect(page.getByRole('heading', { level: 1, name: POST_TITLE })).toBeVisible();
+  await expect(page.locator('article img').first()).toBeVisible();
+  const data = await page.locator('#structured-data').textContent();
+  expect(data).toContain('"BlogPosting"');
+  expect(data).toContain('"BreadcrumbList"');
+});
+
+test('switching language keeps the page, the query and the hash', async ({ page }) => {
+  await page.goto(`${POST}?from=test#top`);
+  await page.getByTestId('language').click();
+  await page.getByTestId('language-uk').click();
+  await expect(page).toHaveURL(`/uk${POST}?from=test#top`);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
+  await page.getByTestId('language').click();
+  await page.getByTestId('language-es').click();
+  await expect(page).toHaveURL(`${POST}?from=test#top`);
+});
+
+test('the theme survives a reload', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
+  await page.getByTestId('theme').click();
+  await expect(page.getByTestId('theme')).toHaveAttribute('aria-checked', 'true');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByTestId('theme')).toHaveAttribute('aria-checked', 'true');
+});
+
+test('the index can be searched', async ({ page }) => {
+  await page.goto('/blog');
+  const search = page.getByRole('searchbox');
+  await search.fill('building product');
+  await expect(page.locator('app-post-link')).toHaveCount(1);
+  await search.fill('zzzz');
+  await expect(page.locator('app-post-link')).toHaveCount(0);
+  await expect(page.getByRole('status')).not.toBeEmpty();
+});
+
+test('unknown pages and articles answer 404 and are not indexed', async ({ page }) => {
+  for (const path of ['/nope', '/en/blog/nope']) {
+    expect((await page.goto(path))?.status()).toBe(404);
+    await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  }
+});
+
+test('old addresses still lead somewhere', async ({ request }) => {
+  const response = await request.get('/ua/blog/', { maxRedirects: 0 });
+  expect(response.status()).toBe(301);
+  expect(response.headers()['location']).toMatch(/\/uk\/blog$/);
+});
+
+test('feed and sitemap list the article', async ({ request }) => {
+  expect(await (await request.get('/rss.xml')).text()).toContain(`https://andersseen.dev${POST}<`);
+  const sitemap = await (await request.get('/sitemap.xml')).text();
+  expect(sitemap).toContain(`<loc>https://andersseen.dev/uk${POST}</loc>`);
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`no accessibility violations (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    for (const path of ['/', '/blog', POST, '/nope']) {
+      await page.goto(path);
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+        .analyze();
+      expect(violations.map(v => `${path} ${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+    }
+  });
+}
+
+test('nothing overflows a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const path of ['/', '/uk/blog', `/uk${POST}`]) {
+    await page.goto(path);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  }
+});
+
+test('the skip link moves focus to the content', async ({ page }) => {
+  await page.goto('/blog');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/blog#main-content');
+  await expect(page.locator('#main-content')).toBeFocused();
+});

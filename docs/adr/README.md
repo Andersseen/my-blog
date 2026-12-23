@@ -185,3 +185,23 @@ Delivery confirmó que `es.json` y `en.json` conservan el mismo contrato de 48 c
 - ✅ Tests unitarios rápidos para i18n, theming, layouts
 - ✅ E2E robusto con accesibilidad via @axe-core/playwright
 - ⚠️ Configuración de CI más compleja
+
+## ADR-008: AnalogJS + ForgeCMS en lugar de Astro estático
+
+**Fecha:** 2026-12-23. **Sustituye a:** ADR-001, ADR-002, ADR-004, ADR-005 y ADR-007.
+
+**Contexto.** El blog servía para probar los web components del autor. Ahora interesa más probar en
+producción su ecosistema Angular, sobre todo ForgeCMS y Volt UI, y poder publicar aquí artículos que no
+salgan en Medium.
+
+**Decisión.** AnalogJS 2 con SSR en el mismo proyecto de Cloudflare Pages, ForgeCMS sobre D1 y R2, y
+Volt UI, Quartz, Lumen Icons, Angular Movement y Etyma en la interfaz.
+
+**Consecuencias.**
+
+- Publicar ya no necesita un deploy. Desaparecen el Worker de sincronización con Medium y el rebuild
+  semanal; el feed se lee en el servidor y se guarda en D1.
+- El sitio deja de ser estático: cada página ejecuta un Worker y consulta D1, y el lector descarga
+  Angular. Es más pesado que Astro, y se acepta a cambio del dogfooding.
+- Analog se queda en la versión 2 mientras `@etyma/analog` no admita la 3.
+- El ucraniano pasa de `/ua` a `/uk`, con redirecciones 301.

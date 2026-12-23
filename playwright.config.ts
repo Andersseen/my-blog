@@ -1,32 +1,28 @@
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig, devices } from '@playwright/test';
 
-const isCI = Boolean(process.env.CI);
+import { SETUP_TOKEN } from './tests/e2e/admin';
 
+const isCI = Boolean(process.env['CI']);
+const chrome = process.env['CHROME_PATH'];
+
+/** Runs against the real build in local workerd, with an empty D1 and R2 every time. */
 export default defineConfig({
-  testDir: "./tests/e2e",
-  fullyParallel: true,
+  testDir: './tests/e2e',
   forbidOnly: isCI,
-  retries: isCI ? 2 : 0,
-  workers: isCI ? 1 : undefined,
-  reporter: [["list"], ["html", { open: "never" }]],
+  retries: isCI ? 1 : 0,
+  workers: 1,
+  reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: "http://127.0.0.1:4321",
-    trace: "on-first-retry",
+    baseURL: 'http://127.0.0.1:4322',
+    trace: 'retain-on-failure',
+    ...(chrome && { launchOptions: { executablePath: chrome } }),
   },
   webServer: {
-    // In CI use preview (production server) for stable E2E tests
-    // Locally use dev server for faster iteration
-    command: isCI
-      ? "pnpm preview --host 127.0.0.1 --port 4321"
-      : "pnpm dev --host 127.0.0.1 --port 4321",
-    url: "http://127.0.0.1:4321",
-    reuseExistingServer: !isCI,
+    command:
+      'rm -rf .wrangler/e2e && wrangler pages dev --port 4322 --persist-to .wrangler/e2e ' +
+      `--binding AUTH_SECRET=e2e-only-secret-of-at-least-32-bytes --binding SETUP_TOKEN=${SETUP_TOKEN}`,
+    url: 'http://127.0.0.1:4322/robots.txt',
     timeout: 120_000,
   },
-  projects: [
-    {
-      name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
-    },
-  ],
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 });
