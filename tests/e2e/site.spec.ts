@@ -27,7 +27,8 @@ for (const [prefix, lang, ogLocale] of [
     for (const path of [prefix || '/', `${prefix}/blog`, `${prefix}${POST}`]) {
       const html = await (await request.get(path)).text();
       expect(html).toContain(`<html lang="${lang}"`);
-      expect(html).toContain(POST_TITLE);
+      // Home lists the three newest articles, which are Medium's when its feed answers.
+      expect(html).toContain(path.includes('/blog') ? POST_TITLE : '<app-post-card');
       // An untranslated message renders as its key.
       expect(html).not.toMatch(/>\s*(?:nav|home|blog|footer)\.[a-z]+\w*\s*</i);
 
