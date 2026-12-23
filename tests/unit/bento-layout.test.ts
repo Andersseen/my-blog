@@ -7,18 +7,18 @@ import {
   isFeatured,
   getTitleSize,
   shouldShowDescription,
-} from '../../src/lib/bento-layout';
-import type { UnifiedPost } from '../../src/types/blog';
+} from '../../src/app/blog/bento-layout';
+import type { PostSummary } from '../../src/app/blog/models';
 
-function createMockPosts(count: number): UnifiedPost[] {
+function createMockPosts(count: number): PostSummary[] {
   return Array.from({ length: count }, (_, i) => ({
     id: `post-${i}`,
-    data: {
-      title: `Post ${i}`,
-      description: `Description ${i}`,
-      pubDate: new Date(2024, 0, i + 1),
-      isExternal: false,
-    },
+    title: `Post ${i}`,
+    description: `Description ${i}`,
+    publishedAt: new Date(Date.UTC(2024, 0, i + 1)).toISOString(),
+    image: null,
+    href: `/blog/post-${i}`,
+    external: false,
   }));
 }
 
@@ -30,15 +30,15 @@ describe('generatePostGroups', () => {
   it('first group is always featured', () => {
     const posts = createMockPosts(6);
     const groups = generatePostGroups(posts);
-    expect(groups[0].isFirst).toBe(true);
-    expect(['FEATURED_LEFT', 'FEATURED_RIGHT']).toContain(groups[0].layout);
+    expect(groups[0]!.isFirst).toBe(true);
+    expect(['FEATURED_LEFT', 'FEATURED_RIGHT']).toContain(groups[0]!.layout);
   });
 
   it('does not repeat layouts consecutively', () => {
     const posts = createMockPosts(20);
     const groups = generatePostGroups(posts);
     for (let i = 1; i < groups.length; i++) {
-      expect(groups[i].layout).not.toBe(groups[i - 1].layout);
+      expect(groups[i]!.layout).not.toBe(groups[i - 1]!.layout);
     }
   });
 

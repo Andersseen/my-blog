@@ -1,5 +1,7 @@
 # IMPROVEMENT_PLAN — Roadmap by phases
 
+> **History.** Describes the Astro site that ADR-008 replaced. Do not follow it.
+
 > Snapshot: 2026-07-16.
 > Goal: improve the project in independent phases so each phase can start in a new session.
 > Each phase should begin by reading `docs/ai/HANDOFF_CONTEXT.md` and verifying the current repo

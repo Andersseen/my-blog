@@ -1,19 +1,29 @@
-name = "my-blog-medium-sync"
-main = "src/workers/medium-sync/index.ts"
-compatibility_date = "2025-06-01"
+# Same Cloudflare Pages project that already serves andersseen.dev.
+name = "my-blog"
+pages_build_output_dir = "dist/analog/public"
+compatibility_date = "2026-05-15"
+compatibility_flags = ["nodejs_compat"]
 
-# Cron trigger: every 30 minutes
-triggers = { crons = ["*/30 * * * *"] }
+# ForgeCMS data.
+[[d1_databases]]
+binding = "DB"
+database_name = "my-blog"
+database_id = "2366939e-21a2-48f2-ad54-73d41d7c81d6"
 
-[[kv_namespaces]]
-binding = "MEDIUM_SYNC_KV"
-id = "YOUR_KV_NAMESPACE_ID"
-preview_id = "YOUR_PREVIEW_KV_NAMESPACE_ID"
+# ForgeCMS uploads. Keep the bucket private.
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "my-blog-media"
 
-[vars]
-MEDIUM_RSS_URL = "https://medium.com/feed/@andriipap"
-GITHUB_REPO = "andersseen/my-blog"
-WORKFLOW_FILENAME = "deploy-pages-on-pr-merge.yml"
+# Secrets (`wrangler pages secret put <NAME>`; locally, `.dev.vars`):
+#   AUTH_SECRET  signs admin sessions, at least 32 bytes
+#   SETUP_TOKEN  creates the first administrator, at least 16 characters; delete it afterwards
 
-# Secrets to set via wrangler secret put:
-# GITHUB_TOKEN (PAT with repo and actions scope)
+# Pull request previews. No bindings on purpose: the content lives in memory and starts from the seed,
+# so a pull request can never read or change production data.
+[env.preview]
+d1_databases = []
+r2_buckets = []
+
+[env.preview.vars]
+CMS_STORAGE = "memory"

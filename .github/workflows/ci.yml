@@ -1,0 +1,129 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    # Pinned: `ubuntu-latest` can move to a release that Playwright does not support yet.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          # Latest 22.x, never a stale runner cache: Etyma requires Node >=22.22.0.
+          node-version: 22
+          check-latest: true
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+
+      - name: Build
+        env:
+          # Only production is measured.
+          PUBLIC_UMAMI_URL: ${{ github.event_name != 'pull_request' && 'https://umami.andersseen.dev/script.js' || '' }}
+          PUBLIC_UMAMI_WEBSITE_ID: ${{ github.event_name != 'pull_request' && 'ec8efe43-e0c2-4baa-a490-e133cf8c18b6' || '' }}
+        run: pnpm build
+
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      # The jobs below publish exactly what was tested.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: dist/analog/public/
+          if-no-files-found: error
+          retention-days: 1
+
+  # https://pr-<number>.my-blog-6vo.pages.dev, updated on every push. Its content lives in memory
+  # (`[env.preview]` in wrangler.toml), so it can never touch production data.
+  preview:
+    needs: verify
+    # Forks and Dependabot get no secrets.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: preview
+      url: https://pr-${{ github.event.pull_request.number }}.my-blog-6vo.pages.dev
+    env:
+      PREVIEW_URL: https://pr-${{ github.event.pull_request.number }}.my-blog-6vo.pages.dev
+    steps: &deploy
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          check-latest: true
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: dist/analog/public/
+
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # `main` is the branch that Pages publishes to production.
+          PAGES_BRANCH: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'main' }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to this job's environment, or to the repository secrets."
+            exit 1
+          fi
+          pnpm wrangler pages deploy --project-name my-blog --branch "$PAGES_BRANCH" --commit-dirty=true
+
+      - name: Check that it answers
+        env:
+          SITE_URL: ${{ env.PREVIEW_URL || 'https://andersseen.dev' }}
+        run: |
+          for path in / /blog /admin /api/v1/posts; do
+            curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-all-errors \
+              --max-time 30 --output /dev/null --write-out "$path %{http_code}\n" "$SITE_URL$path"
+          done
+
+  production:
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: https://andersseen.dev
+    steps: *deploy
