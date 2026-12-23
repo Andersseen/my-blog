@@ -45,7 +45,6 @@ import { PostMeta } from './post-meta';
               <div [class]="'flex flex-col gap-2 p-5 md:p-6 ' + (post.image ? 'cover-scrim pt-20 md:pt-20' : '')">
                 <app-post-meta [post]="post" />
                 <h2
-                  [attr.aria-level]="headingLevel()"
                   [class]="'leading-tight font-bold tracking-tight text-pretty ' + titleSize(group.layout, $index)">
                   {{ post.title }}
                 </h2>
@@ -62,7 +61,6 @@ import { PostMeta } from './post-meta';
 })
 export class PostGrid {
   readonly posts = input.required<readonly PostSummary[]>();
-  readonly headingLevel = input<2 | 3>(2);
   protected readonly groups = computed(() => generatePostGroups(this.posts()));
   protected readonly layoutClasses = getLayoutClasses;
   protected readonly postClasses = getPostClasses;

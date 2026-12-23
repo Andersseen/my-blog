@@ -61,7 +61,8 @@
   --info: hsl(212 84% 38%);
   --info-foreground: hsl(0 0% 100%);
   --masthead: hsl(46 94% 60%);
-  --masthead-foreground: hsl(38 30% 9%);
+  --drape-shade: hsl(34 60% 26%);
+  --drape-glint: hsl(38 35% 7%);
   --header: var(--masthead);
   --header-border: transparent;
   --highlight: hsl(44 95% 52%);
@@ -99,7 +100,8 @@
   --info: hsl(212 86% 70%);
   --info-foreground: hsl(30 30% 12%);
   --masthead: transparent;
-  --masthead-foreground: hsl(45 80% 65%);
+  --drape-shade: hsl(38 45% 48%);
+  --drape-glint: hsl(46 95% 74%);
   --header: color-mix(in oklab, var(--background) 80%, transparent);
   --header-border: var(--border);
   --highlight: hsl(45 80% 65%);
@@ -121,8 +123,12 @@
   }
 }
 
-@utility shadow-cover {
-  box-shadow: 0 24px 48px -24px hsl(38 40% 6% / 0.55);
+@layer base {
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
 }
 
 @layer components {
@@ -130,6 +136,10 @@
     border-bottom: 1px solid var(--header-border);
     background: var(--header);
     backdrop-filter: blur(16px);
+  }
+
+  .site-backdrop:has(.hero) .site-header {
+    border-color: transparent;
   }
 
   .nav-brand {
@@ -148,39 +158,130 @@
     mask: url('/favicon.svg') center / contain no-repeat;
   }
 
-  /* Joins the header and bleeds to both edges; the shadow does it without a scrollbar. */
-  .masthead {
-    margin-top: -1.5rem;
-    padding-block: clamp(1rem, 3vw, 2.5rem) clamp(3.5rem, 10vw, 8rem);
+  /* One screen, edge to edge and under the header. */
+  .hero {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100cqw;
+    min-height: 100svh;
+    margin: calc(-5.5rem - 1px) calc(50% - 50cqw) 0;
+    padding-block: 6rem;
+    overflow: hidden;
     background: var(--masthead);
-    box-shadow: 0 0 0 100vmax var(--masthead);
-    clip-path: inset(0 -100vmax);
-    container-type: inline-size;
+    color: var(--foreground);
 
     @media (width >= 40rem) {
-      margin-top: -2rem;
+      margin-top: calc(-6rem - 1px);
+    }
+
+    @media (width < 48rem) {
+      align-items: flex-start;
+      padding-top: 8rem;
     }
   }
 
-  /* Ten letters that span the page at any width. */
-  .masthead-name {
-    color: var(--masthead-foreground);
-    font-size: 21.6cqw;
+  .hero-title {
+    max-width: 15ch;
+    font-size: clamp(2.25rem, 4.6vw, 3.75rem);
     font-weight: 700;
-    line-height: 0.85;
-    letter-spacing: -0.03em;
-    margin-left: -0.02em;
-    white-space: nowrap;
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
   }
 
-  .masthead-overlap {
-    margin-top: calc(-1 * clamp(3.5rem, 10vw, 8rem));
+  /* Faded under the text, so it reads whatever the cloth does. */
+  .code-drape {
+    position: absolute;
+    inset: 0;
+    mask-image: linear-gradient(100deg, transparent 22%, black 62%);
+
+    @media (width < 48rem) {
+      mask-image: linear-gradient(to bottom, transparent 42%, black 64%);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  .latest-row {
+    display: flex;
+    align-items: center;
+    padding-block: 2.5rem;
+
+    @media (width >= 64rem) {
+      min-height: 46vh;
+    }
+
+    > * {
+      width: 100%;
+    }
+  }
+
+  .latest-title {
+    margin-top: 0.75rem;
+    font-size: clamp(1.75rem, 3.6vw, 3.25rem);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+    transition: color 0.4s ease;
+
+    @media (width >= 64rem) {
+      color: var(--muted-foreground);
+
+      .latest-active & {
+        color: var(--foreground);
+      }
+    }
+  }
+
+  /* Medium's covers are GIFs about 480 px wide, which is the size of this column. */
+  .latest-stage {
+    position: sticky;
+    top: calc(50vh - 11.25rem);
+    height: 22.5rem;
+    margin-block: calc(23vh - 11.25rem);
+    overflow: hidden;
+    border-radius: 1.5rem;
+    background: var(--muted);
+
+    img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      clip-path: inset(100% 0 0);
+      /* The old picture waits underneath until the new one has covered it. */
+      transition: clip-path 0s 0.7s;
+    }
+
+    .latest-shown {
+      z-index: 1;
+      clip-path: inset(0);
+      transition: clip-path 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      img {
+        transition: none;
+      }
+    }
   }
 
   .site-backdrop {
+    container-type: inline-size;
     background:
       radial-gradient(1100px 460px at 8% -4%, var(--glow-warm), transparent 65%),
       radial-gradient(900px 360px at 95% 4%, var(--glow-cool), transparent 60%);
+  }
+
+  .site-backdrop:has(.hero) {
+    background: none;
   }
 
   .nav-link {

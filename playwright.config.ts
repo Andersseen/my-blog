@@ -15,7 +15,11 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:4322',
     trace: 'retain-on-failure',
-    ...(chrome && { launchOptions: { executablePath: chrome } }),
+    launchOptions: {
+      // Draws WebGL on machines without a graphics card.
+      args: ['--enable-unsafe-swiftshader'],
+      ...(chrome && { executablePath: chrome }),
+    },
   },
   webServer: {
     command:

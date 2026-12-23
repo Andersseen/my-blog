@@ -4,14 +4,18 @@
 
 ## Design
 
-- Home is laid out like a magazine cover: the name is the masthead and the newest article, the only
-  picture in colour, sits over it. The one scroll effect is the name sinking behind that article.
+- The hero is one screen: a cloth of code characters folding in 3D (`src/app/home/drape-renderer.ts`,
+  plain WebGL 2). It follows noise, not a cycle, and starts at a random point. It stops off screen, in
+  hidden tabs and with reduced motion. Andrii does not want his name or self-praise there.
+- Home shows the latest articles as large titles with one changing picture. The bento grid is only for
+  `/blog`: home must not repeat it.
 - Dark is honey on ink. Light is the reverse: honey as a field, ink for text and actions.
 - Article tiles carry `on-cover`, which gives them the dark tokens in both themes.
 - Medium's covers are GIFs about 480 px wide. Do not show one much larger in colour.
 
 ## Known issues
 
+- The hero has no pause button (WCAG 2.2.2); it needs a label in Glossa.
 - Atkinson has no Cyrillic, so Ukrainian text falls back to the system font.
 - CPU time per request on the free plan has not been measured.
 - Medium serves animated GIF covers at full size, several MB each. They load lazily, except the first.
@@ -34,7 +38,7 @@
 - **Volt UI** mixes `card`, `border` and `input` in oklch, so a warm dark palette gets maroon cards.
   Overridden in `src/styles.css`; the portfolio needed the same fix.
 - **Angular Movement** `[moveScroll]` measures the element it moves, so moving it changes its own progress; and
-  the attribute alone does not compile, though its input is optional. Home reads `progress` from a still parent.
+  the attribute alone does not compile, though its input is optional.
 - **Lumen Icons** npm has 0.3.1, whose `size` takes a few fixed values; any size is 0.4.0.
 - **Analog** Nitro's `_routes.json` for Pages lists `/public/…` paths that match nothing.
 

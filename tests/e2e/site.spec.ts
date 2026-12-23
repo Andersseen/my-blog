@@ -28,7 +28,7 @@ for (const [prefix, lang, ogLocale] of [
       const html = await (await request.get(path)).text();
       expect(html).toContain(`<html lang="${lang}"`);
       // Home opens with the newest article, which is Medium's when its feed answers.
-      expect(html).toContain(path.includes('/blog') ? POST_TITLE : '<app-lead-post');
+      expect(html).toContain(path.includes('/blog') ? POST_TITLE : '<app-latest-posts');
       // An untranslated message renders as its key.
       expect(html).not.toMatch(/>\s*(?:nav|home|blog|footer)\.[a-z]+\w*\s*</i);
 
@@ -140,21 +140,29 @@ test('nothing overflows a narrow phone', async ({ page }) => {
   }
 });
 
-test('the masthead sinks on scroll, except with reduced motion', async ({ page }) => {
-  const shift = () =>
-    page
-      .locator('h1')
-      .evaluate(h1 => parseFloat(getComputedStyle(h1).translate.split(' ')[1] ?? '0'));
+test('the hero fills one screen and leads to the latest articles', async ({ page }) => {
+  await page.goto('/');
+  const hero = await page.locator('.hero').boundingBox();
+  expect(hero?.y).toBe(0);
+  expect(hero?.width).toBe(await page.evaluate(() => document.documentElement.clientWidth));
+  expect(hero?.height).toBeGreaterThanOrEqual(page.viewportSize()?.height ?? 0);
+  await page.locator('.hero a').click();
+  await expect(page.locator('#latest')).toBeInViewport();
+});
+
+test('the cloth moves, except with reduced motion', async ({ page }) => {
   for (const [reducedMotion, moves] of [
     ['no-preference', true],
     ['reduce', false],
   ] as const) {
     await page.emulateMedia({ reducedMotion });
-    await page.goto('/');
-    await page.mouse.wheel(0, 120);
-    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
-    await page.waitForTimeout(300);
-    expect((await shift()) > 5).toBe(moves);
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const canvas = page.locator('.code-drape canvas');
+    // Its own backing size replaces the default one when WebGL starts.
+    await expect(canvas).not.toHaveJSProperty('width', 300);
+    const before = await canvas.screenshot();
+    await page.waitForTimeout(1500);
+    expect(before.equals(await canvas.screenshot())).toBe(!moves);
   }
 });
 
