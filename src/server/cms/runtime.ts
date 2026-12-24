@@ -10,9 +10,10 @@ import { resolveCloudflareEnv } from '@forge-cms/runtime/h3';
 import type { H3Event } from 'h3';
 
 import { collections, globals } from './collections';
+import { LOGIN_CODE_SECONDS, loginEmail, loginEmailSender, type EmailEnv } from './login-email';
 import { seedFirstPost } from './seed';
 
-export interface ServerEnv {
+export interface ServerEnv extends EmailEnv {
   DB?: D1Database;
   BUCKET?: R2Bucket;
   AUTH_SECRET?: string;
@@ -51,7 +52,18 @@ async function build(bindings: ServerEnv): Promise<Cms> {
       ? { ...bindings, AUTH_SECRET: crypto.randomUUID() + crypto.randomUUID() }
       : bindings;
   const { database, storage } = await adapters(env);
-  const auth = new UsersCollectionAuthAdapter({ devMode: import.meta.dev === true }).init({
+  const emailSender = loginEmailSender(env);
+  const auth = new UsersCollectionAuthAdapter({
+    devMode: import.meta.dev === true,
+    ...(emailSender && {
+      loginCode: {
+        enabled: true,
+        emailSender,
+        template: loginEmail,
+        ttlSeconds: LOGIN_CODE_SECONDS,
+      },
+    }),
+  }).init({
     ...env,
     userDatabase: database,
   });

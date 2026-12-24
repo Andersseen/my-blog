@@ -11,6 +11,8 @@ export const forgeApi = createForgeHandler<ServerEnv | undefined>({
   throttle: async attempt => (await getCms(undefined)).throttle.throttle(attempt),
   routes: {
     users: true,
+    // Answers 404 until email is configured (`login-email.ts`).
+    loginCode: true,
     versions: true,
     bootstrap: { secret: env => env?.SETUP_TOKEN },
   },
