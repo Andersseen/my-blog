@@ -8,6 +8,8 @@ export interface PostSummary {
   /** Logical path (`/blog/slug`) for an article of ours, absolute URL for a Medium one. */
   href: string;
   external: boolean;
+  /** Medium's own, such as `front-end-development`. */
+  tags?: string[];
 }
 
 export interface PostImage {

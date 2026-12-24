@@ -1,5 +1,5 @@
 import { injectLoad } from '@analogjs/router';
-import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { VoltNativeButton } from '@voltui/components/quartz';
 import { LmnArrowDownIcon } from 'lumen-icons/arrow-down';
@@ -7,6 +7,7 @@ import { LmnArrowDownIcon } from 'lumen-icons/arrow-down';
 import { CodeDrape } from '../home/code-drape';
 import { LatestPosts } from '../home/latest-posts';
 import { ProjectsSection } from '../home/projects-section';
+import { TopicsSection } from '../home/topics-section';
 import { injectAppI18n } from '../i18n/i18n';
 import { SeoService } from '../seo/seo.service';
 import { SITE_TITLE } from '../site';
@@ -15,7 +16,14 @@ import type { load } from './(home).server';
 @Component({
   selector: 'app-home-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [VoltNativeButton, LmnArrowDownIcon, CodeDrape, LatestPosts, ProjectsSection],
+  imports: [
+    VoltNativeButton,
+    LmnArrowDownIcon,
+    CodeDrape,
+    LatestPosts,
+    TopicsSection,
+    ProjectsSection,
+  ],
   template: `
     <section class="hero">
       <app-code-drape />
@@ -31,19 +39,21 @@ import type { load } from './(home).server';
 
     <section id="latest" class="scroll-mt-16 pt-16 sm:pt-24">
       <h2 class="sr-only">{{ i18n.t('blog.latestTitle') }}</h2>
-      <app-latest-posts [posts]="posts()" />
+      <app-latest-posts [posts]="data().posts" />
     </section>
 
-    @if (others().projects.length) {
-      <app-projects-section [heading]="others().title" [projects]="others().projects" />
+    @if (data().topics.length) {
+      <app-topics-section [heading]="data().titles.topics" [topics]="data().topics" />
+    }
+
+    @if (data().projects.length) {
+      <app-projects-section [heading]="data().titles.projects" [projects]="data().projects" />
     }
   `,
 })
 export default class HomePage {
   protected readonly i18n = injectAppI18n();
-  private readonly data = toSignal(injectLoad<typeof load>(), { requireSync: true });
-  protected readonly posts = computed(() => this.data().posts);
-  protected readonly others = computed(() => this.data().others);
+  protected readonly data = toSignal(injectLoad<typeof load>(), { requireSync: true });
 
   constructor() {
     const seo = inject(SeoService);

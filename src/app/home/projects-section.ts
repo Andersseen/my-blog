@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
 import { LmnArrowUpRightIcon } from 'lumen-icons/arrow-up-right';
 
-import { injectAppI18n } from '../i18n/i18n';
 import { CodeDrape } from './code-drape';
+import { injectLocalized } from './localized';
 import type { Localized, Project } from './models';
 
 /**
@@ -44,9 +44,5 @@ export class ProjectsSection {
   readonly heading = input.required<Localized>();
   readonly projects = input.required<readonly Project[]>();
   protected readonly open = signal(0);
-  private readonly i18n = injectAppI18n();
-
-  protected inLanguage(text: Localized): string {
-    return text[this.i18n.locale()] ?? text.es ?? '';
-  }
+  protected readonly inLanguage = injectLocalized();
 }
