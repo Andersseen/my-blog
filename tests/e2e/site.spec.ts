@@ -253,7 +253,7 @@ test('one topic is open at a time, by mouse and by keyboard', async ({ page }) =
   await page.getByRole('button', { name: 'Tech news' }).focus();
   await expect(open).toHaveText('Tech news');
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: /NestJS 12/ })).toBeFocused();
+  await expect(page.locator('.topics').getByRole('link', { name: /NestJS 12/ })).toBeFocused();
 });
 
 test('only our own scripts run, with a new nonce every time', async ({ request }) => {
