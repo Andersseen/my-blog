@@ -241,3 +241,39 @@ test('the skip link moves focus to the content', async ({ page }) => {
   await expect(page).toHaveURL('/blog#main-content');
   await expect(page.locator('#main-content')).toBeFocused();
 });
+
+test('one topic is open at a time, by mouse and by keyboard', async ({ page }) => {
+  await page.goto('/en', { waitUntil: 'networkidle' });
+  const open = page.locator('.topics [aria-expanded=true]');
+  await expect(page.getByRole('heading', { level: 2, name: 'What I write about' })).toBeVisible();
+  await expect(open).toHaveText('Frontend');
+  await page.locator('.topic', { hasText: 'Home lab' }).hover();
+  await expect(open).toHaveText('Home lab');
+  await expect(page.getByText('Raspberry Pi, Coolify and servers at home.')).toBeVisible();
+  await page.getByRole('button', { name: 'Tech news' }).focus();
+  await expect(open).toHaveText('Tech news');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: /Encore 2\.0/ }).last()).toBeFocused();
+});
+
+test('only our own scripts run, with a new nonce every time', async ({ request }) => {
+  const nonces = new Set<string>();
+  for (const path of ['/', '/', '/admin']) {
+    const response = await request.get(path);
+    const nonce = response
+      .headers()
+      ['content-security-policy']?.match(/'nonce-([^']+)' 'strict-dynamic'/)?.[1];
+    expect(nonce).toBeTruthy();
+    nonces.add(nonce!);
+    const scripts = (await response.text()).match(/<script\b[^>]*>/g) ?? [];
+    expect(scripts.length).toBeGreaterThan(1);
+    for (const script of scripts) {
+      if (!script.includes('application/')) expect(script).toContain(`nonce="${nonce}"`);
+    }
+  }
+  expect(nonces.size).toBe(3);
+});
+
+test('covers are only those of the articles', async ({ request }) => {
+  expect((await request.get('/covers/max/1024/anything.png')).status()).toBe(404);
+});

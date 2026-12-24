@@ -1,11 +1,13 @@
 import type { BlogRuntime } from './runtime';
 
+type Row = Record<'name' | 'es' | 'en' | 'uk', string> & Record<string, unknown>;
+
 const LOCALES = ['es', 'en', 'uk'] as const;
 
-const TITLE = { es: 'Otros proyectos', en: 'Other projects', uk: 'Інші проєкти' };
+const PROJECTS_TITLE = { es: 'Otros proyectos', en: 'Other projects', uk: 'Інші проєкти' };
 
 /** The words of stack.andersseen.dev. */
-const PROJECTS = [
+const PROJECTS: Row[] = [
   {
     name: 'ForgeCMS',
     url: 'https://forgecms.dev',
@@ -64,35 +66,100 @@ const PROJECTS = [
   },
 ];
 
-/** First content of the projects section. Written once: what is edited or deleted later stays so. */
-export async function seedProjects(runtime: BlogRuntime): Promise<void> {
-  if ((await runtime.getGlobalDocument({ global: 'home' }))?.['projectsTitle']) return;
+const TOPICS_TITLE = { es: 'Sobre qué escribo', en: 'What I write about', uk: 'Про що я пишу' };
 
-  for (const [position, { name, url, ...summary }] of PROJECTS.entries()) {
+const TOPICS: Row[] = [
+  {
+    name: 'Frontend',
+    motif: 'interface',
+    tags: 'front-end-development, angular, web-components, web-design',
+    es: 'Angular, React, TypeScript y Web Components.',
+    en: 'Angular, React, TypeScript and Web Components.',
+    uk: 'Angular, React, TypeScript і Web Components.',
+  },
+  {
+    name: 'Backend',
+    motif: 'requests',
+    tags: 'backend-development, nodejs, nestjs',
+    es: 'Node.js, NestJS, APIs y bases de datos.',
+    en: 'Node.js, NestJS, APIs and databases.',
+    uk: 'Node.js, NestJS, API і бази даних.',
+  },
+  {
+    name: 'AI',
+    motif: 'prompt',
+    tags: 'ai-agent, ai, artificial-intelligence, vibe-coding',
+    es: 'Agentes que programan, contexto y herramientas.',
+    en: 'Coding agents, context and tools.',
+    uk: 'Агенти, що програмують, контекст та інструменти.',
+  },
+  {
+    name: 'DevOps',
+    motif: 'pipeline',
+    tags: 'devops, web-hosting, cloudflare, docker',
+    es: 'CI/CD, Docker, Cloudflare y despliegues.',
+    en: 'CI/CD, Docker, Cloudflare and deployments.',
+    uk: 'CI/CD, Docker, Cloudflare і розгортання.',
+  },
+  {
+    name: 'Home lab',
+    motif: 'rack',
+    tags: 'homelab, home-lab, self-hosted, self-hosting, raspberry-pi, coolify',
+    es: 'Raspberry Pi, Coolify y servidores en casa.',
+    en: 'Raspberry Pi, Coolify and servers at home.',
+    uk: 'Raspberry Pi, Coolify і домашні сервери.',
+  },
+  {
+    name: 'Tech news',
+    motif: 'headlines',
+    tags: 'technology-news, tech-news',
+    es: 'Versiones nuevas y qué cambia con ellas.',
+    en: 'New releases and what they change.',
+    uk: 'Нові версії та що вони змінюють.',
+    articles: [
+      {
+        title: 'Encore 2.0 Is Here. You Can Keep Your Backend Framework.',
+        url: 'https://medium.com/@andriipap/encore-2-0-is-here-you-can-keep-your-backend-framework-0e9231ea24b3',
+      },
+    ],
+  },
+];
+
+/** First content of the home page. Each list is written once: later edits and deletions stay. */
+export async function seedHome(runtime: BlogRuntime): Promise<void> {
+  await seedList(runtime, 'projects', PROJECTS, 'projectsTitle', PROJECTS_TITLE);
+  await seedList(runtime, 'topics', TOPICS, 'topicsTitle', TOPICS_TITLE);
+}
+
+async function seedList(
+  runtime: BlogRuntime,
+  collection: string,
+  rows: Row[],
+  titleField: string,
+  title: Record<(typeof LOCALES)[number], string>,
+): Promise<void> {
+  if ((await runtime.getGlobalDocument({ global: 'home' }))?.[titleField]) return;
+
+  for (const [position, { es, en, uk, ...data }] of rows.entries()) {
     try {
       const { id } = await runtime.create({
-        collection: 'projects',
-        data: { name, url, position, summary: summary.es },
+        collection,
+        data: { ...data, position, summary: es },
         locale: 'es',
       });
-      for (const locale of LOCALES.slice(1)) {
-        await runtime.update({
-          collection: 'projects',
-          id: String(id),
-          data: { summary: summary[locale] },
-          locale,
-        });
+      for (const [locale, summary] of Object.entries({ en, uk })) {
+        await runtime.update({ collection, id: String(id), data: { summary }, locale });
       }
     } catch (error) {
-      // Two isolates can start together; the unique name lets only one of them write each project.
-      const where = { name: { eq: name } };
-      if ((await runtime.count({ collection: 'projects', where })) === 0) throw error;
+      // Two isolates can start together; the unique name lets only one of them write each row.
+      if ((await runtime.count({ collection, where: { name: { eq: data.name } } })) === 0)
+        throw error;
     }
   }
   for (const locale of LOCALES) {
     await runtime.updateGlobalDocument({
       global: 'home',
-      data: { projectsTitle: TITLE[locale] },
+      data: { [titleField]: title[locale] },
       locale,
     });
   }

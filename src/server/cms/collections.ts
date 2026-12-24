@@ -7,6 +7,8 @@ import {
   type CmsUser,
 } from '@forge-cms/core';
 
+import { TOPIC_MOTIFS } from '../../app/home/models';
+
 const isEditor = ({ user }: { user?: CmsUser | null }): boolean =>
   user?.role === 'admin' || user?.role === 'editor';
 const isAdmin = ({ user }: { user?: CmsUser | null }): boolean => user?.role === 'admin';
@@ -94,12 +96,36 @@ export const projects = defineCollection({
   access: { read: () => true, create: isEditor, update: isEditor, delete: isAdmin },
 });
 
-export const collections = [users, media, posts, projects];
+/** What Andrii writes about, on the home page. */
+export const topics = defineCollection({
+  slug: 'topics',
+  locales: ['es', 'en', 'uk'],
+  admin: { useAsTitle: 'name' },
+  fields: {
+    name: defineField.text({ required: true, unique: true, label: 'Nombre' }),
+    summary: defineField.textarea({ localized: true, maxLength: 120, label: 'De qué va' }),
+    motif: defineField.select({ options: [...TOPIC_MOTIFS], label: 'Dibujo' }),
+    tags: defineField.text({ label: 'Etiquetas de Medium, separadas por comas' }),
+    articles: defineField.array({
+      label: 'Artículos fijos (salen antes que los que coinciden por etiqueta)',
+      admin: { layout: 'compact' },
+      fields: {
+        title: defineField.text({ required: true, label: 'Título' }),
+        url: defineField.text({ required: true, label: 'Enlace (https://…)' }),
+      },
+    }),
+    position: defineField.number({ label: 'Orden' }),
+  },
+  access: { read: () => true, create: isEditor, update: isEditor, delete: isAdmin },
+});
+
+export const collections = [users, media, posts, projects, topics];
 
 export const home = defineGlobal({
   slug: 'home',
   locales: ['es', 'en', 'uk'],
   fields: {
+    topicsTitle: defineField.text({ localized: true, label: 'Título de los temas' }),
     projectsTitle: defineField.text({ localized: true, label: 'Título de los proyectos' }),
   },
   access: { read: () => true, update: isEditor },

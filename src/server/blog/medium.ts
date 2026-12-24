@@ -1,7 +1,9 @@
+import { COVERS } from '../../app/blog/medium-images';
 import type { PostSummary } from '../../app/blog/models';
 import type { BlogRuntime } from '../cms/runtime';
 
 const FEED_URL = 'https://medium.com/feed/@andriipap';
+const CDN = 'https://cdn-images-1.medium.com/';
 const FRESH_MS = 30 * 60 * 1000;
 const TIMEOUT_MS = 4000;
 
@@ -31,9 +33,7 @@ function tag(xml: string, name: string): string {
 
 function coverOf(html: string): string | null {
   const src = html.match(/<figure[^>]*>[\s\S]*?<img[^>]+src=["']([^"']+)["']/i)?.[1];
-  return src?.startsWith('https://cdn-images-1.medium.com/')
-    ? src.replace(/\/max\/\d+\//, '/max/1024/')
-    : null;
+  return src?.startsWith(CDN) ? src.replace(/\/max\/\d+\//, '/max/1024/') : null;
 }
 
 function excerptOf(html: string): string {
@@ -61,16 +61,34 @@ export function parseMediumFeed(xml: string): PostSummary[] {
         image: coverOf(html),
         href,
         external: true,
+        tags: [...item.matchAll(/<category>([\s\S]*?)<\/category>/g)].map(([match]) =>
+          tag(match, 'category').trim(),
+        ),
       },
     ];
   });
+}
+
+/** With covers that point here instead of to Medium. */
+export async function mediumPosts(runtime: BlogRuntime): Promise<PostSummary[]> {
+  return (await feedItems(runtime)).map(post => ({
+    ...post,
+    image: post.image?.replace(CDN, COVERS) ?? null,
+  }));
+}
+
+/** Where a cover comes from, or null unless it belongs to one of the articles. */
+export async function coverSource(runtime: BlogRuntime, path: string): Promise<string | null> {
+  const largest = CDN + path.replace(/^max\/(?:320|640)\//, 'max/1024/');
+  const known = (await feedItems(runtime)).some(({ image }) => image === largest);
+  return known ? CDN + path : null;
 }
 
 /**
  * Articles published on Medium. The last good answer is kept in the database: it is served as is for
  * half an hour, and for as long as Medium does not answer.
  */
-export async function mediumPosts(runtime: BlogRuntime): Promise<PostSummary[]> {
+async function feedItems(runtime: BlogRuntime): Promise<PostSummary[]> {
   const saved = await runtime.getGlobalDocument({ global: 'medium_feed' });
   const items = Array.isArray(saved?.['items']) ? (saved['items'] as PostSummary[]) : [];
   const checkedAt = Date.parse(String(saved?.['checkedAt'] ?? ''));

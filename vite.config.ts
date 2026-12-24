@@ -25,7 +25,18 @@ function umami(): Plugin {
   };
 }
 
-export default defineConfig(({ mode }) => ({
+/** Replaced by a new nonce in every response. Random, so no content can carry it. */
+const cspPlaceholder = `csp-${crypto.randomUUID()}`;
+
+/** Angular reads the nonce from its root element. */
+const angularNonce = (): Plugin => ({
+  name: 'my-blog:angular-nonce',
+  transformIndexHtml: html =>
+    html.replace('<app-root>', `<app-root ngCspNonce="${cspPlaceholder}">`),
+});
+
+export default defineConfig(({ mode, command }) => ({
+  ...(command === 'build' && { html: { cspNonce: cspPlaceholder } }),
   build: { target: ['es2022'] },
   resolve: { mainFields: ['module'] },
   plugins: [
@@ -64,6 +75,7 @@ export default defineConfig(({ mode }) => ({
             nitro: {
               preset: 'cloudflare-pages',
               sourceMap: false,
+              replace: { __CSP_PLACEHOLDER__: JSON.stringify(cspPlaceholder) },
               // Each Prism grammar is a bare import that Nitro would otherwise drop.
               moduleSideEffects: ['prismjs/'],
               routeRules: {
@@ -75,6 +87,7 @@ export default defineConfig(({ mode }) => ({
           }),
           tailwindcss(),
           umami(),
+          angularNonce(),
         ]),
   ],
   test: {
