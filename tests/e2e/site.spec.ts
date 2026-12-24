@@ -27,8 +27,8 @@ for (const [prefix, lang, ogLocale] of [
     for (const path of [prefix || '/', `${prefix}/blog`, `${prefix}${POST}`]) {
       const html = await (await request.get(path)).text();
       expect(html).toContain(`<html lang="${lang}"`);
-      // Home lists the three newest articles, which are Medium's when its feed answers.
-      expect(html).toContain(path.includes('/blog') ? POST_TITLE : '<app-post-card');
+      // Home opens with the newest article, which is Medium's when its feed answers.
+      expect(html).toContain(path.includes('/blog') ? POST_TITLE : '<app-latest-posts');
       // An untranslated message renders as its key.
       expect(html).not.toMatch(/>\s*(?:nav|home|blog|footer)\.[a-z]+\w*\s*</i);
 
@@ -85,6 +85,20 @@ test('the index can be searched', async ({ page }) => {
   await expect(page.getByRole('status')).not.toBeEmpty();
 });
 
+test('a search typed before the page is interactive is kept', async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>(resolve => (release = resolve));
+  await page.route('**/*.js', async route => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/blog', { waitUntil: 'commit' });
+  await page.getByRole('searchbox').fill('zzzz');
+  release();
+  await expect(page.locator('app-post-link')).toHaveCount(0);
+  await expect(page.getByRole('searchbox')).toHaveValue('zzzz');
+});
+
 test('unknown pages and articles answer 404 and are not indexed', async ({ page }) => {
   for (const path of ['/nope', '/en/blog/nope']) {
     expect((await page.goto(path))?.status()).toBe(404);
@@ -120,9 +134,35 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
 test('nothing overflows a narrow phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  for (const path of ['/', '/uk/blog', `/uk${POST}`]) {
+  for (const path of ['/', '/uk', '/uk/blog', `/uk${POST}`]) {
     await page.goto(path);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  }
+});
+
+test('the hero fills one screen and leads to the latest articles', async ({ page }) => {
+  await page.goto('/');
+  const hero = await page.locator('.hero').boundingBox();
+  expect(hero?.y).toBe(0);
+  expect(hero?.width).toBe(await page.evaluate(() => document.documentElement.clientWidth));
+  expect(hero?.height).toBeGreaterThanOrEqual(page.viewportSize()?.height ?? 0);
+  await page.locator('.hero a').click();
+  await expect(page.locator('#latest')).toBeInViewport();
+});
+
+test('the cloth moves, except with reduced motion', async ({ page }) => {
+  for (const [reducedMotion, moves] of [
+    ['no-preference', true],
+    ['reduce', false],
+  ] as const) {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const canvas = page.locator('.code-drape canvas');
+    // Its own backing size replaces the default one when WebGL starts.
+    await expect(canvas).not.toHaveJSProperty('width', 300);
+    const before = await canvas.screenshot();
+    await page.waitForTimeout(1500);
+    expect(before.equals(await canvas.screenshot())).toBe(!moves);
   }
 });
 

@@ -1,5 +1,7 @@
 import { injectLoad } from '@analogjs/router';
+import { DOCUMENT } from '@angular/common';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -58,6 +60,12 @@ export default class BlogPage {
   protected readonly results = computed(() => searchPosts(this.data().posts, this.query()));
 
   constructor() {
+    // Hydration empties the field, so what was typed before it is read here and put back after.
+    const typed = inject(DOCUMENT).querySelector<HTMLInputElement>('input[type=search]')?.value;
+    afterNextRender(() => {
+      if (typed) this.query.set(typed);
+    });
+
     const seo = inject(SeoService);
     effect(() =>
       seo.set({
