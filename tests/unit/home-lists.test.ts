@@ -53,24 +53,31 @@ describe('home page lists', () => {
     expect((await homeProjects(runtime)).map(({ name }) => name)).not.toContain('Bad');
   });
 
-  it('give each topic its chosen articles first, then the newest with one of its tags', async () => {
-    const encore =
-      'https://medium.com/@andriipap/encore-2-0-is-here-you-can-keep-your-backend-framework-0e9231ea24b3?source=rss';
-    const post = (title: string, href: string, tags: string[]) =>
+  it('start with two articles in every topic and none repeated', async () => {
+    const topics = await homeTopics(runtime, []);
+    expect(topics.map(({ articles }) => articles.length)).toEqual([2, 2, 2, 2, 2, 2]);
+    const links = topics.flatMap(({ articles }) => articles.map(({ href }) => href));
+    expect(new Set(links).size).toBe(links.length);
+  });
+
+  it('top a topic up with the newest articles that share a tag and are in no other', async () => {
+    const { docs } = await runtime.find({ collection: 'topics' });
+    for (const { id, name } of docs) {
+      const articles = name === 'Tech news' ? [{ title: 'Chosen', url: 'https://a.example' }] : [];
+      await runtime.update({ collection: 'topics', id: String(id), data: { articles } });
+    }
+    const post = (title: string, href: string, ...tags: string[]) =>
       ({ title, href, external: true, tags }) as PostSummary;
     const topics = await homeTopics(runtime, [
-      post('Encore', encore, ['devops', 'tech-news']),
-      post('A', 'https://a.example', ['angular']),
-      post('B', 'https://b.example', ['angular']),
-      post('C', 'https://c.example', ['angular']),
+      post('Chosen', 'https://a.example?source=rss', 'angular'),
+      post('B', 'https://b.example', 'angular', 'devops'),
+      post('C', 'https://c.example', 'angular'),
+      post('D', 'https://d.example', 'angular', 'devops'),
     ]);
     const titles = (name: string) =>
       topics.find(topic => topic.name === name)?.articles.map(({ title }) => title);
-    expect(titles('Frontend')).toEqual(['A', 'B']);
-    expect(titles('DevOps')).toEqual(['Encore']);
-    expect(titles('Home lab')).toEqual([]);
-    expect(titles('Tech news')).toEqual([
-      'Encore 2.0 Is Here. You Can Keep Your Backend Framework.',
-    ]);
+    expect(titles('Frontend')).toEqual(['B', 'C']);
+    expect(titles('DevOps')).toEqual(['D']);
+    expect(titles('Tech news')).toEqual(['Chosen']);
   });
 });

@@ -107,7 +107,8 @@ export const topics = defineCollection({
     motif: defineField.select({ options: [...TOPIC_MOTIFS], label: 'Dibujo' }),
     tags: defineField.text({ label: 'Etiquetas de Medium, separadas por comas' }),
     articles: defineField.array({
-      label: 'Artículos fijos (salen antes que los que coinciden por etiqueta)',
+      label: 'Artículos (hasta 3; con menos de 2 se completa por etiquetas)',
+      maxRows: 3,
       admin: { layout: 'compact' },
       fields: {
         title: defineField.text({ required: true, label: 'Título' }),

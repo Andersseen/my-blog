@@ -557,7 +557,7 @@
 
     /* Its final width from the start, so the words do not rearrange while the card opens. */
     @media (width >= 64rem) {
-      width: min(28rem, 33vw);
+      width: min(29rem, 35vw);
     }
 
     > p {

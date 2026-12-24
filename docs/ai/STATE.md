@@ -11,8 +11,9 @@
 - Home shows the latest articles as large titles with one changing picture. The bento grid is only for
   `/blog`: home must not repeat it. The picture never moves by itself: sliding it to its title
   was tried and felt dizzying.
-- "What I write about" on home: the `topics` collection. A topic shows the articles chosen in the admin,
-  then the newest that share one of its Medium tags. Medium's feed only has the last ten.
+- "What I write about" on home: the `topics` collection. A topic shows up to
+  three articles chosen in the admin; with fewer than two, the newest that share one of its Medium tags
+  fill it. No article is in two topics. Medium's feed only has the last ten.
 - Medium's covers go through `/covers/` because its image server sets third-party cookies.
 - CSP: a nonce per response. `vite.config.ts` puts a placeholder in the template and
   `plugins/csp-nonce.ts` replaces it. A new inline script goes in `index.html`; nothing else runs.
