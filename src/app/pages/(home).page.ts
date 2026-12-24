@@ -6,6 +6,7 @@ import { LmnArrowDownIcon } from 'lumen-icons/arrow-down';
 
 import { CodeDrape } from '../home/code-drape';
 import { LatestPosts } from '../home/latest-posts';
+import { Specimens } from '../home/specimens';
 import { injectAppI18n } from '../i18n/i18n';
 import { SeoService } from '../seo/seo.service';
 import { SITE_TITLE } from '../site';
@@ -14,7 +15,7 @@ import type { load } from './(home).server';
 @Component({
   selector: 'app-home-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [VoltNativeButton, LmnArrowDownIcon, CodeDrape, LatestPosts],
+  imports: [VoltNativeButton, LmnArrowDownIcon, CodeDrape, LatestPosts, Specimens],
   template: `
     <section class="hero">
       <app-code-drape />
@@ -32,12 +33,15 @@ import type { load } from './(home).server';
       <h2 class="sr-only">{{ i18n.t('blog.latestTitle') }}</h2>
       <app-latest-posts [posts]="posts()" />
     </section>
+
+    <app-specimens [own]="own()" />
   `,
 })
 export default class HomePage {
   protected readonly i18n = injectAppI18n();
   private readonly data = toSignal(injectLoad<typeof load>(), { requireSync: true });
   protected readonly posts = computed(() => this.data().posts);
+  protected readonly own = computed(() => this.data().own);
 
   constructor() {
     const seo = inject(SeoService);

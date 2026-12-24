@@ -64,6 +64,8 @@
   --drape-shade: hsl(34 60% 26%);
   --drape-glint: hsl(38 35% 7%);
   --header: var(--masthead);
+  --footer: var(--masthead);
+  --footer-foreground: hsl(38 30% 9%);
   --header-border: transparent;
   --highlight: hsl(44 95% 52%);
   --glow-warm: transparent;
@@ -79,6 +81,8 @@
   --background: hsl(38 20% 8%);
   --foreground: hsl(45 15% 95%);
   --surface: hsl(38 18% 12%);
+  /* Volt mixes its own in oklch, which turns this palette purple. */
+  --surface-elevated: hsl(38 16% 17%);
   --surface-foreground: hsl(45 15% 95%);
   --muted: hsl(38 16% 18%);
   --muted-foreground: hsl(40 20% 75%);
@@ -102,6 +106,8 @@
   --masthead: transparent;
   --drape-shade: hsl(38 45% 48%);
   --drape-glint: hsl(46 95% 74%);
+  --footer: hsl(38 18% 13%);
+  --footer-foreground: hsl(45 15% 95%);
   --header: color-mix(in oklab, var(--background) 80%, transparent);
   --header-border: var(--border);
   --highlight: hsl(45 80% 65%);
@@ -245,9 +251,14 @@
     top: calc(50vh - 11.25rem);
     height: 22.5rem;
     margin-block: calc(23vh - 11.25rem);
+  }
+
+  .latest-frame {
+    height: 100%;
     overflow: hidden;
     border-radius: 1.5rem;
     background: var(--muted);
+    transition: translate 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 
     img {
       position: absolute;
@@ -267,6 +278,8 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
+      transition: none;
+
       img {
         transition: none;
       }
@@ -275,13 +288,165 @@
 
   .site-backdrop {
     container-type: inline-size;
-    background:
+    background: var(--footer);
+  }
+
+  /* The page lies over the footer and uncovers it at the end. */
+  .curtain {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    border-radius: 0 0 2.5rem 2.5rem;
+    box-shadow: 0 24px 48px -16px hsl(38 40% 6% / 0.45);
+    background-color: var(--background);
+    background-image:
       radial-gradient(1100px 460px at 8% -4%, var(--glow-warm), transparent 65%),
       radial-gradient(900px 360px at 95% 4%, var(--glow-cool), transparent 60%);
   }
 
-  .site-backdrop:has(.hero) {
-    background: none;
+  .curtain:has(.hero) {
+    background-image: none;
+  }
+
+  .site-footer {
+    display: block;
+    color: var(--footer-foreground);
+
+    /* Taller than the screen it would never be seen whole, so there it just follows the page. */
+    @media (height >= 36rem) {
+      position: sticky;
+      bottom: 0;
+    }
+  }
+
+  .footer-link {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    text-underline-offset: 0.3em;
+
+    &:hover {
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+    }
+  }
+
+  .footer-rights {
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid color-mix(in oklab, currentColor 25%, transparent);
+    font-size: 0.875rem;
+
+    /* Leaves room for the button in the corner. */
+    @media (width < 40rem) {
+      padding-inline-end: 4.5rem;
+    }
+  }
+
+  .back-to-top {
+    position: fixed;
+    right: max(1.25rem, env(safe-area-inset-right));
+    bottom: max(1.25rem, env(safe-area-inset-bottom));
+    z-index: 30;
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 1rem;
+    transition:
+      opacity 0.3s,
+      translate 0.3s,
+      visibility 0.3s;
+
+    @media (prefers-reduced-motion: reduce) {
+      translate: none;
+    }
+  }
+
+  .back-to-top-shown {
+    visibility: visible;
+    opacity: 1;
+    translate: none;
+  }
+
+  .specimens {
+    display: block;
+    margin-top: 4rem;
+    padding: 2rem 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: 2rem;
+    background: var(--surface);
+    color: var(--foreground);
+
+    @media (width >= 40rem) {
+      padding: 3rem;
+    }
+  }
+
+  .specimen {
+    display: grid;
+    align-items: center;
+    gap: 0.75rem 2rem;
+    padding-block: 1.5rem;
+    border-top: 1px solid var(--border);
+
+    &:last-child {
+      padding-bottom: 0;
+    }
+
+    @media (width >= 64rem) {
+      grid-template-columns: 14rem minmax(0, 1fr) 21rem;
+      min-height: 7rem;
+    }
+  }
+
+  .specimen-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    font-size: 1.375rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .specimen-code {
+    color: var(--primary);
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+    overflow-wrap: anywhere;
+  }
+
+  .specimen-result {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .specimen-link,
+  .specimen-name:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--highlight);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.25em;
+  }
+
+  .specimen-drag {
+    display: grid;
+    place-items: center;
+    width: 4.5rem;
+    height: 4.5rem;
+    border-radius: 1.25rem;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    cursor: grab;
+    touch-action: none;
+
+    &:active {
+      cursor: grabbing;
+    }
   }
 
   .nav-link {
@@ -306,7 +471,14 @@
     }
   }
 
-  :is(.nav-link, .nav-brand, .post-link):focus-visible {
+  :is(
+    .nav-link,
+    .nav-brand,
+    .post-link,
+    .footer-link,
+    .specimen-name,
+    .specimen-link
+  ):focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
@@ -441,6 +613,25 @@
 
     .token:is(.number, .boolean, .function, .class-name, .property, .attr-name) {
       color: var(--code-value);
+    }
+  }
+}
+
+/* Volt marks the option under the mouse or focus with a barely different grey. */
+@layer utilities {
+  .language-option {
+    min-height: 2.75rem;
+    min-width: 11rem;
+
+    &:focus-visible {
+      background: transparent;
+    }
+
+    /* One at a time: the mouse wins over the option that has focus. */
+    &[data-hover],
+    :not(:has([data-hover])) > &:focus-visible {
+      background: var(--primary);
+      color: var(--primary-foreground);
     }
   }
 }

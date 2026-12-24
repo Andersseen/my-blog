@@ -9,13 +9,17 @@
   broken on tall windows. It follows noise, not a cycle, and starts at a random point. It stops off screen, in
   hidden tabs and with reduced motion. Andrii does not want his name or self-praise there.
 - Home shows the latest articles as large titles with one changing picture. The bento grid is only for
-  `/blog`: home must not repeat it.
+  `/blog`: home must not repeat it. The picture holds still while scrolling and slides level with its
+  title when the reader stops.
+- "About this project" on home shows each library: a line of real code and its live result.
+- The page lies over the footer and uncovers it at the end (`.curtain`).
 - Dark is honey on ink. Light is the reverse: honey as a field, ink for text and actions.
 - Article tiles carry `on-cover`, which gives them the dark tokens in both themes.
 - Medium's covers are GIFs about 480 px wide. Do not show one much larger in colour.
 
 ## Known issues
 
+- The back-to-top button borrows `error.backToHome` as its name; it deserves a key of its own in Glossa.
 - The hero has no pause button (WCAG 2.2.2); it needs a label in Glossa.
 - Atkinson has no Cyrillic, so Ukrainian text falls back to the system font.
 - CPU time per request on the free plan has not been measured.
@@ -40,6 +44,9 @@
   Overridden in `src/styles.css`; the portfolio needed the same fix.
 - **Angular Movement** `[moveScroll]` measures the element it moves, so moving it changes its own progress; and
   the attribute alone does not compile, though its input is optional.
+- **Volt UI**: the menu option under the mouse or focus uses `--muted`, almost the same as the menu
+  itself (WCAG 1.4.11); overridden in `.language-option`. `--surface-elevated` mixes in oklch and turns
+  warm dark palettes purple; set by hand in `src/styles.css`.
 - **Lumen Icons** npm has 0.3.1, whose `size` takes a few fixed values; any size is 0.4.0.
 - **Analog** Nitro's `_routes.json` for Pages lists `/public/…` paths that match nothing.
 

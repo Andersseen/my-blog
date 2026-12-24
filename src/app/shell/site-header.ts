@@ -6,6 +6,7 @@ import {
   VoltDropdownMenuTrigger,
   VoltNativeButton,
 } from '@voltui/components/quartz';
+import { LmnCheckIcon } from 'lumen-icons/check';
 import { LmnChevronDownIcon } from 'lumen-icons/chevron-down';
 import { LmnGlobeAltIcon } from 'lumen-icons/globe-alt';
 import { LmnMoonIcon } from 'lumen-icons/moon';
@@ -28,6 +29,7 @@ type Locale = 'es' | 'en' | 'uk';
     VoltDropdownMenuItem,
     VoltDropdownMenuTrigger,
     VoltNativeButton,
+    LmnCheckIcon,
     LmnChevronDownIcon,
     LmnGlobeAltIcon,
     LmnMoonIcon,
@@ -98,11 +100,15 @@ type Locale = 'es' | 'en' | 'uk';
         <volt-dropdown-menu>
           @for (locale of i18n.locales; track locale) {
             <volt-dropdown-menu-item
+              class="language-option"
               [attr.data-testid]="'language-' + locale"
               [attr.aria-current]="locale === i18n.locale() ? 'true' : null"
               (click)="switchTo(locale)"
             >
-              {{ names[locale] }}
+              <span class="flex-1" [attr.lang]="locale">{{ names[locale] }}</span>
+              @if (locale === i18n.locale()) {
+                <lmn-check [size]="16" />
+              }
             </volt-dropdown-menu-item>
           }
         </volt-dropdown-menu>

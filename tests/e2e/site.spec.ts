@@ -166,6 +166,84 @@ test('the cloth moves, except with reduced motion', async ({ page }) => {
   }
 });
 
+test('at rest, the picture is level with its title', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  const rows = page.locator('.latest-row');
+  for (const row of await rows.all()) {
+    // Off centre on purpose: a reader rarely stops exactly at the middle.
+    await row.evaluate(element => {
+      const box = element.getBoundingClientRect();
+      const middle = scrollY + box.top + box.height / 2 - innerHeight / 2;
+      scrollTo({ top: middle + box.height * 0.3, behavior: 'instant' });
+    });
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const middle = (selector: string) => {
+            const box = document.querySelector(selector)?.getBoundingClientRect();
+            return box ? box.top + box.height / 2 : NaN;
+          };
+          return Math.abs(middle('.latest-frame') - middle('.latest-active'));
+        }),
+      )
+      .toBeLessThan(2);
+  }
+});
+
+test('the way back to the top shows going down and hides going up', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  const button = page.locator('app-back-to-top a');
+  await expect(button).toBeHidden();
+  await page.mouse.wheel(0, 1200);
+  await expect(button).toBeVisible();
+  await page.mouse.wheel(0, -200);
+  await expect(button).toBeHidden();
+  await page.mouse.wheel(0, 200);
+  await button.click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+});
+
+test('Tab uncovers the footer', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  const link = page.locator('app-site-footer a').first();
+  await link.focus();
+  await expect
+    .poll(() =>
+      link.evaluate(element => {
+        const box = element.getBoundingClientRect();
+        const top = document.elementFromPoint(box.left + 5, box.top + box.height / 2);
+        return element.contains(top);
+      }),
+    )
+    .toBe(true);
+});
+
+test('the language menu marks one option and the current language', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.getByTestId('language').click();
+  await expect(page.getByTestId('language-es')).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByTestId('language-es').locator('svg')).toBeVisible();
+  const rest = await page
+    .getByTestId('language-en')
+    .evaluate(e => getComputedStyle(e).backgroundColor);
+  await page.getByTestId('language-uk').hover();
+  const colours = await page
+    .locator('.language-option')
+    .evaluateAll(options => options.map(option => getComputedStyle(option).backgroundColor));
+  expect(colours.filter(colour => colour !== rest)).toHaveLength(1);
+});
+
+test('changing the language in the live examples keeps the place', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  const english = page.locator('app-specimens').getByRole('button', { name: 'EN' });
+  await english.scrollIntoViewIfNeeded();
+  await english.click();
+  await expect(page).toHaveURL(/\/en$/);
+  await page.waitForTimeout(500);
+  await expect(english).toBeInViewport();
+  await expect(english).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('the skip link moves focus to the content', async ({ page }) => {
   await page.goto('/blog');
   await page.keyboard.press('Tab');
