@@ -32,8 +32,7 @@ import { PostMeta } from '../blog/post-meta';
           #row
           class="latest-row"
           [class.latest-active]="index === active()"
-          (pointerenter)="active.set(index)"
-          (focusin)="active.set(index)"
+          (focusin)="center($event, row)"
         >
           <app-post-link [post]="post">
             @if (post.image; as image) {
@@ -87,6 +86,12 @@ export class LatestPosts {
   /** Pictures are heavy GIFs: only those already reached and the next one are fetched. */
   protected readonly loaded = computed<number>(() => Math.max(this.reached(), this.active()) + 1);
   private readonly reached = signal(0);
+
+  /** The picture goes with the title in the middle, so Tab brings each one there. */
+  protected center(event: Event, row: HTMLElement): void {
+    if ((event.target as Element).matches(':focus-visible'))
+      row.scrollIntoView({ block: 'center' });
+  }
 
   constructor() {
     const destroyRef = inject(DestroyRef);

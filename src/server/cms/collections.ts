@@ -80,7 +80,30 @@ export const posts = defineCollection({
   access: { read: () => true, create: isEditor, update: isEditor, delete: isAdmin },
 });
 
-export const collections = [users, media, posts];
+/** Andrii's other projects, on the home page. */
+export const projects = defineCollection({
+  slug: 'projects',
+  locales: ['es', 'en', 'uk'],
+  admin: { useAsTitle: 'name' },
+  fields: {
+    name: defineField.text({ required: true, unique: true, label: 'Nombre' }),
+    url: defineField.text({ required: true, label: 'Enlace (https://…)' }),
+    summary: defineField.textarea({ localized: true, maxLength: 200, label: 'Qué es' }),
+    position: defineField.number({ label: 'Orden' }),
+  },
+  access: { read: () => true, create: isEditor, update: isEditor, delete: isAdmin },
+});
+
+export const collections = [users, media, posts, projects];
+
+export const home = defineGlobal({
+  slug: 'home',
+  locales: ['es', 'en', 'uk'],
+  fields: {
+    projectsTitle: defineField.text({ localized: true, label: 'Título de los proyectos' }),
+  },
+  access: { read: () => true, update: isEditor },
+});
 
 /** Last good copy of the Medium feed, written by `blog/medium.ts`. Never served by the API. */
 export const mediumFeed = defineGlobal({
@@ -92,4 +115,4 @@ export const mediumFeed = defineGlobal({
   access: { read: nobody, update: nobody },
 });
 
-export const globals = [mediumFeed];
+export const globals = [home, mediumFeed];

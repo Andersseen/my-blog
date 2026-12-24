@@ -12,6 +12,7 @@ import type { H3Event } from 'h3';
 import { collections, globals } from './collections';
 import { LOGIN_CODE_SECONDS, loginEmail, loginEmailSender, type EmailEnv } from './login-email';
 import { seedFirstPost } from './seed';
+import { seedProjects } from './seed-projects';
 
 export interface ServerEnv extends EmailEnv {
   DB?: D1Database;
@@ -83,6 +84,7 @@ async function build(bindings: ServerEnv): Promise<Cms> {
   });
   await throttle.syncSchema();
   await seedFirstPost(runtime);
+  await seedProjects(runtime);
   return { runtime, throttle };
 }
 

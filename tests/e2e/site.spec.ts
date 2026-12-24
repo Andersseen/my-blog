@@ -157,13 +157,81 @@ test('the cloth moves, except with reduced motion', async ({ page }) => {
   ] as const) {
     await page.emulateMedia({ reducedMotion });
     await page.goto('/', { waitUntil: 'networkidle' });
-    const canvas = page.locator('.code-drape canvas');
+    const canvas = page.locator('.code-drape canvas').first();
     // Its own backing size replaces the default one when WebGL starts.
     await expect(canvas).not.toHaveJSProperty('width', 300);
     const before = await canvas.screenshot();
     await page.waitForTimeout(1500);
     expect(before.equals(await canvas.screenshot())).toBe(!moves);
   }
+});
+
+test('each title meets its picture in the middle of the screen', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  for (const row of await page.locator('.latest-row').all()) {
+    await row.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await expect(row).toHaveClass(/latest-active/);
+    const [title, picture] = await Promise.all([
+      row.boundingBox(),
+      page.locator('.latest-stage').boundingBox(),
+    ]);
+    const middle = (box: typeof title) => (box ? box.y + box.height / 2 : NaN);
+    expect(Math.abs(middle(title) - middle(picture))).toBeLessThan(2);
+  }
+});
+
+test('the projects come from the CMS, in the language of the page', async ({ page }) => {
+  await page.goto('/uk', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('heading', { level: 2, name: 'Інші проєкти' })).toBeVisible();
+  const last = page.locator('.project').last();
+  await expect(last.locator('.project-summary')).toBeHidden();
+  await last.locator('a').focus();
+  await expect(last.locator('.project-summary')).toBeVisible();
+  await expect(last.locator('.project-summary')).toContainText('Markdown-документація');
+  expect(await last.locator('a').getAttribute('href')).toMatch(/^https:/);
+});
+
+test('the way back to the top shows going down and hides going up', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  const button = page.locator('app-back-to-top a');
+  await expect(button).toBeHidden();
+  await page.mouse.wheel(0, 1200);
+  await expect(button).toBeVisible();
+  await page.mouse.wheel(0, -200);
+  await expect(button).toBeHidden();
+  await page.mouse.wheel(0, 200);
+  await button.click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+});
+
+test('Tab uncovers the footer', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  const link = page.locator('app-site-footer a').first();
+  await link.focus();
+  await expect
+    .poll(() =>
+      link.evaluate(element => {
+        const box = element.getBoundingClientRect();
+        const top = document.elementFromPoint(box.left + 5, box.top + box.height / 2);
+        return element.contains(top);
+      }),
+    )
+    .toBe(true);
+});
+
+test('the language menu marks one option and the current language', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.getByTestId('language').click();
+  await expect(page.getByTestId('language-es')).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByTestId('language-es').locator('svg')).toBeVisible();
+  const rest = await page
+    .getByTestId('language-en')
+    .evaluate(e => getComputedStyle(e).backgroundColor);
+  await page.getByTestId('language-uk').hover();
+  const colours = await page
+    .locator('.language-option')
+    .evaluateAll(options => options.map(option => getComputedStyle(option).backgroundColor));
+  expect(colours.filter(colour => colour !== rest)).toHaveLength(1);
 });
 
 test('the skip link moves focus to the content', async ({ page }) => {
