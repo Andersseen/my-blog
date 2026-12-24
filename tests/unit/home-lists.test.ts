@@ -45,6 +45,20 @@ describe('home page lists', () => {
     expect(await homeProjects(runtime)).toEqual([]);
   });
 
+  it('move the two old links, and leave the rest of the project as it was', async () => {
+    const byName = async () =>
+      Object.fromEntries((await homeProjects(runtime)).map(project => [project.name, project]));
+    const { Quartz: before } = await byName();
+    await runtime.update({
+      collection: 'projects',
+      id: before!.id,
+      data: { url: 'https://stack.andersseen.dev/quartz' },
+    });
+    await seedHome(runtime);
+    expect((await byName())['Quartz']).toEqual(before);
+    expect(before?.url).toBe('https://quartz-headless.andersseen.dev');
+  });
+
   it('leave out a link that is not https', async () => {
     await runtime.create({
       collection: 'projects',

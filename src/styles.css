@@ -137,17 +137,58 @@
   }
 }
 
-@keyframes block-narrow {
-  45%,
-  85% {
-    transform: scaleX(0.52);
+/* The page of the frontend drawing: three layouts, always inside the same frame. */
+@keyframes block-a {
+  14%,
+  33% {
+    width: 44px;
+  }
+  47%,
+  67% {
+    width: 64px;
+    height: 38px;
   }
 }
 
-@keyframes block-widen {
-  45%,
-  85% {
-    transform: scaleX(1.91);
+@keyframes block-b {
+  14%,
+  33% {
+    x: 84px;
+    width: 84px;
+  }
+  47%,
+  67% {
+    x: 104px;
+    width: 64px;
+    height: 38px;
+  }
+}
+
+@keyframes block-c {
+  14%,
+  33% {
+    width: 84px;
+  }
+  47%,
+  67% {
+    y: 88px;
+    width: 64px;
+    height: 12px;
+  }
+}
+
+@keyframes block-d {
+  14%,
+  33% {
+    x: 124px;
+    width: 44px;
+  }
+  47%,
+  67% {
+    x: 104px;
+    y: 88px;
+    width: 64px;
+    height: 12px;
   }
 }
 
@@ -182,17 +223,19 @@
   }
 }
 
+/* One headline up each time. The last two are the first two again, so the loop has no seam. */
 @keyframes reel {
-  0%,
-  35% {
-    transform: none;
-  }
-  50%,
-  85% {
+  14%,
+  33% {
     transform: translateY(-52px);
   }
-  to {
+  47%,
+  67% {
     transform: translateY(-104px);
+  }
+  81%,
+  to {
+    transform: translateY(-156px);
   }
 }
 
@@ -600,7 +643,7 @@
     right: 1.25rem;
     pointer-events: none;
 
-    svg {
+    > svg {
       height: 2.5rem;
       overflow: hidden;
       fill: none;
@@ -614,7 +657,7 @@
       top: 1.5rem;
       right: 1.5rem;
 
-      svg {
+      > svg {
         height: clamp(5rem, 12svh, 7rem);
       }
     }
@@ -645,32 +688,22 @@
       stroke-dasharray: 100;
     }
 
-    :is(.block-a, .block-b, .block-c, .block-d) {
-      transform-box: fill-box;
-    }
-
     @media (prefers-reduced-motion: no-preference) {
       .topic-open & {
-        :is(.block-a, .block-b, .block-c, .block-d) {
-          animation: 5s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-        }
-
         .block-a {
-          animation-name: block-narrow;
+          animation: block-a 4.5s cubic-bezier(0.65, 0, 0.35, 1) infinite;
         }
 
         .block-b {
-          transform-origin: right;
-          animation-name: block-widen;
+          animation: block-b 4.5s cubic-bezier(0.65, 0, 0.35, 1) infinite;
         }
 
         .block-c {
-          animation-name: block-widen;
+          animation: block-c 4.5s cubic-bezier(0.65, 0, 0.35, 1) infinite;
         }
 
         .block-d {
-          transform-origin: right;
-          animation-name: block-narrow;
+          animation: block-d 4.5s cubic-bezier(0.65, 0, 0.35, 1) infinite;
         }
 
         .request {
@@ -690,7 +723,7 @@
         }
 
         .reel {
-          animation: reel 5s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+          animation: reel 4.5s cubic-bezier(0.65, 0, 0.35, 1) infinite;
         }
 
         .late {

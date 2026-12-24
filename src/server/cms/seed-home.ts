@@ -31,7 +31,7 @@ const PROJECTS: Row[] = [
   },
   {
     name: 'Quartz',
-    url: 'https://stack.andersseen.dev/quartz',
+    url: 'https://quartz-headless.andersseen.dev',
     es: 'Lógica compleja sin opiniones de estilo. Toast, dialogs, overlays, tooltips y más.',
     en: 'Complex logic without styling opinions. Toast, dialogs, overlays, tooltips and more.',
     uk: 'Складна логіка без власних думок щодо стилю. Toast, dialogs, overlays, tooltips та інше.',
@@ -45,7 +45,7 @@ const PROJECTS: Row[] = [
   },
   {
     name: 'Lumen Icons',
-    url: 'https://stack.andersseen.dev/lumen-icons',
+    url: 'https://lumen-icons.andersseen.dev',
     es: 'Iconos SVG como componentes Angular. Tree-shakeable, accesibles y con animaciones integradas.',
     en: 'SVG icons as Angular components. Tree-shakeable, accessible and with built-in animations.',
     uk: 'SVG іконки як компоненти Angular. Tree-shakeable, доступні та з вбудованими анімаціями.',
@@ -185,6 +185,22 @@ const TOPICS: Row[] = [
 export async function seedHome(runtime: BlogRuntime): Promise<void> {
   await seedList(runtime, 'projects', PROJECTS, 'projectsTitle', PROJECTS_TITLE);
   await seedList(runtime, 'topics', TOPICS, 'topicsTitle', TOPICS_TITLE);
+  await updateMovedLinks(runtime);
+}
+
+/** The first content linked these two to the stack's site. Can go once production has run it. */
+const MOVED: Record<string, string> = {
+  'https://stack.andersseen.dev/quartz': 'https://quartz-headless.andersseen.dev',
+  'https://stack.andersseen.dev/lumen-icons': 'https://lumen-icons.andersseen.dev',
+};
+
+async function updateMovedLinks(runtime: BlogRuntime): Promise<void> {
+  const where = { url: { in: Object.keys(MOVED) } };
+  const { docs } = await runtime.find({ collection: 'projects', where });
+  for (const { id, url } of docs) {
+    const data = { url: MOVED[String(url)] };
+    await runtime.update({ collection: 'projects', id: String(id), data });
+  }
 }
 
 async function seedList(

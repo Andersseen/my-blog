@@ -60,11 +60,14 @@ import type { Motif } from './models';
         }
         @case ('headlines') {
           <rect x="21" y="9" width="158" height="102" rx="12" />
-          <g class="reel">
-            <path class="solid" d="M34 24h40v28H34zM34 76h40v28H34zM34 128h40v28H34z" />
-            <path class="thick" d="M86 30h78M86 82h78M86 134h78" />
-            <path class="faint" d="M86 45h54M86 97h54M86 149h54" />
-          </g>
+          <!-- Its own window, so no headline shows outside the frame. -->
+          <svg x="21" y="11" width="158" height="98">
+            <g class="reel">
+              <path class="solid" d="M13 13h40v28H13zM13 65h40v28H13zM13 117h40v28H13zM13 169h40v28H13zM13 221h40v28H13z" />
+              <path class="thick" d="M65 19H143M65 71H127M65 123H143M65 175H143M65 227H127" />
+              <path class="faint" d="M65 34H119M65 86H137M65 138H105M65 190H119M65 242H137" />
+            </g>
+          </svg>
         }
       }
     </svg>
