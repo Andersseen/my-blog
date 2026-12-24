@@ -277,3 +277,23 @@ test('only our own scripts run, with a new nonce every time', async ({ request }
 test('covers are only those of the articles', async ({ request }) => {
   expect((await request.get('/covers/max/1024/anything.png')).status()).toBe(404);
 });
+
+test('the drawing of the open topic moves, and only that one', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  const topics = page.locator('.topic');
+  for (let index = 0; index < (await topics.count()); index++) {
+    await topics.nth(index).hover();
+    const moving = () =>
+      page.locator('.topic-motif').evaluateAll(motifs =>
+        motifs.map(motif =>
+          motif
+            .getAnimations({ subtree: true })
+            // An animation without keyframes runs, but nothing moves.
+            .some(({ effect }) => (effect as KeyframeEffect).getKeyframes().length > 0),
+        ),
+      );
+    await expect
+      .poll(moving)
+      .toEqual(Array.from({ length: await topics.count() }, (_, other) => other === index));
+  }
+});
