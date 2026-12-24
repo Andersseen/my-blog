@@ -13,7 +13,7 @@ import { ThemeService } from '../theme/theme.service';
 import { createDrape, type Drape } from './drape-renderer';
 
 /**
- * A cloth woven from code characters, folding in 3D. Decorative: hidden from assistive technology,
+ * A cloth of code characters with folds of light running through it. Decorative: hidden from assistive technology,
  * a still picture with reduced motion, and nothing at all where WebGL 2 is missing.
  */
 @Component({

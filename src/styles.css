@@ -194,10 +194,10 @@
   .code-drape {
     position: absolute;
     inset: 0;
-    mask-image: linear-gradient(100deg, transparent 22%, black 62%);
+    mask-image: linear-gradient(100deg, transparent 30%, black 72%);
 
     @media (width < 48rem) {
-      mask-image: linear-gradient(to bottom, transparent 42%, black 64%);
+      mask-image: linear-gradient(to bottom, transparent 50%, black 72%);
     }
 
     canvas {

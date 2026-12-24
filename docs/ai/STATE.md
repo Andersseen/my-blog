@@ -4,8 +4,9 @@
 
 ## Design
 
-- The hero is one screen: a cloth of code characters folding in 3D (`src/app/home/drape-renderer.ts`,
-  plain WebGL 2). It follows noise, not a cycle, and starts at a random point. It stops off screen, in
+- The hero is one screen: a grid of code characters lit by flowing folds, like silk
+  (`src/app/home/drape-renderer.ts`, plain WebGL 2). Loose particles in 3D were tried first and looked
+  broken on tall windows. It follows noise, not a cycle, and starts at a random point. It stops off screen, in
   hidden tabs and with reduced motion. Andrii does not want his name or self-praise there.
 - Home shows the latest articles as large titles with one changing picture. The bento grid is only for
   `/blog`: home must not repeat it.

@@ -10,32 +10,31 @@ export interface Drape {
   destroy(): void;
 }
 
-const GLYPHS = [...'{}<>/;=()[]*+:&|$#.!?_~01'];
-const GLYPH_SIZE = 64;
-const ATLAS_COLUMNS = 5;
-const COLUMNS = 420;
-const ROWS = 210;
-/** Phones draw one row in two. */
-const NARROW = 768;
+/** From faint to dense: a brighter fold gets a heavier character. Every step has the same count. */
+const RAMP = ['.`,', ':-~', ';=+', '<>/', '{}(', '*&%', '#$@'];
+const VARIANTS = 3;
+
+/** One character's box, in CSS pixels. */
+const CELL_WIDTH = 9;
+const CELL_HEIGHT = 14;
 const MAX_PIXEL_RATIO = 2;
 
 /**
- * Every fold comes from noise bent by more noise. Time is one of its dimensions, not an angle, so
- * the motion has no cycle; it also starts at a random point, so no two visits look the same.
+ * One point per character on a fixed grid; only the light moves. The folds are noise bent by more
+ * noise, and time is one of its dimensions, not an angle, so the motion has no cycle. It also starts
+ * at a random point, so no two visits look the same.
  */
 const VERTEX = `#version 300 es
 precision highp float;
 
-layout(location = 0) in vec4 seed; // column, row, two random numbers
-
 uniform float time;
 uniform vec2 screen; // CSS pixels
+uniform vec2 grid; // columns and rows
 uniform float ratio;
-uniform vec3 pointer; // clip space and strength
+uniform vec3 pointer; // CSS pixels and strength
 
 out float light;
-out float fade;
-flat out float glyph;
+flat out vec2 glyph;
 
 // Simplex noise in 3D, by Ian McEwan and Stefan Gustavson (MIT).
 vec4 permute(vec4 x) { return mod(((x * 34.0) + 10.0) * x, 289.0); }
@@ -77,47 +76,42 @@ float noise(vec3 v) {
   return 105.0 * dot(m * m, n * vec4(dot(g0, x0), dot(g1, x1), dot(g2, x2), dot(g3, x3)));
 }
 
-float cloth(vec2 at) {
-  vec2 q = at * 0.3;
+/** Long folds across the cloth, so some are always in sight; noise bends, crowds and dims them. */
+float fold(vec2 p) {
   vec2 bend = vec2(
-    noise(vec3(q * 0.8, time * 0.05)),
-    noise(vec3(q * 0.8 + 31.7, time * 0.043))
+    noise(vec3(p * 0.42, time * 0.05)),
+    noise(vec3(p * 0.42 + 31.7, time * 0.042))
   );
-  float swell = noise(vec3(q * 0.55 + bend * 0.45 + 7.3, time * 0.061));
-  float fold = 1.0 - abs(noise(vec3(q * vec2(0.9, 1.25) + bend * 1.1, time * 0.037)));
-  return swell * 1.5 + fold * fold * 1.7;
+  vec2 q = p + bend * 0.55;
+  float across = dot(q, vec2(0.42, 0.72)) + 0.42 * noise(vec3(q * 0.6 + 7.3, time * 0.055)) - time * 0.012;
+  float crest = 0.5 + 0.5 * cos(6.2832 * across);
+  float ripple = 0.5 + 0.5 * cos(6.2832 * (across * 2.0 + bend.y * 0.8));
+  float sheen = 0.88 + 0.26 * noise(vec3(q * 0.7 + 53.0, time * 0.06));
+  return (crest * crest * 0.82 + ripple * ripple * 0.2 * crest) * sheen;
+}
+
+float random(vec2 cell) {
+  return fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
 }
 
 void main() {
-  vec2 at = vec2((seed.x - 0.5) * 17.0, pow(seed.y, 1.7) * 11.0) + (seed.zw - 0.5) * 0.05;
+  float id = float(gl_VertexID);
+  vec2 cell = vec2(mod(id, grid.x), floor(id / grid.x));
+  vec2 pixel = (cell + 0.5) * vec2(${CELL_WIDTH}.0, ${CELL_HEIGHT}.0);
 
-  float height = cloth(at);
-  float right = cloth(at + vec2(0.06, 0.0));
-  float back = cloth(at + vec2(0.0, 0.06));
-  vec3 normal = normalize(vec3(height - right, 0.06, height - back));
+  // Folds keep their size and shape on any screen.
+  vec2 p = pixel / 460.0;
+  vec2 away = (pixel - pointer.xy) / 170.0;
+  float near = pointer.z * exp(-dot(away, away));
+  p += away * near * 0.22;
 
-  // The lamp wanders too.
-  vec3 lamp = normalize(vec3(
-    0.75 + 0.5 * noise(vec3(time * 0.05, 3.1, 9.2)),
-    0.55,
-    0.35 + 0.6 * noise(vec3(5.4, time * 0.04, 1.7))
-  ));
-  float shine = max(dot(normal, lamp), 0.0);
+  light = clamp(0.05 + fold(p) + near * 0.15, 0.0, 1.0);
 
-  vec3 place = vec3(at.x, height - 3.3 + at.x * 0.2, at.y + 1.6);
-  float lens = 1.55;
-  float aspect = screen.x / screen.y;
-  // Tall screens see a narrower slice, not a squeezed one.
-  vec2 view = vec2(place.x * lens / max(aspect, 0.8), place.y * lens + place.z * 0.5) / place.z;
+  float step = min(floor(light * ${RAMP.length}.0 + (random(cell) - 0.5) * 0.9), ${RAMP.length - 1}.0);
+  glyph = vec2(floor(random(cell + 7.0) * ${VARIANTS}.0), max(step, 0.0));
 
-  float near = pointer.z * exp(-dot((view - pointer.xy) * vec2(aspect, 1.0), (view - pointer.xy) * vec2(aspect, 1.0)) * 9.0);
-  view.y += near * 0.05;
-
-  gl_Position = vec4(view, 0.0, 1.0);
-  light = pow(shine, 3.0) * (0.45 + 1.1 * seed.z) + near * 0.5;
-  fade = smoothstep(12.6, 8.0, place.z) * smoothstep(1.6, 2.3, place.z);
-  glyph = floor(seed.w * ${GLYPHS.length}.0);
-  gl_PointSize = ratio * clamp(30.0 / place.z * (0.7 + 0.5 * seed.z + 0.35 * min(light, 1.0)), 3.0, 20.0);
+  gl_Position = vec4(pixel / screen * vec2(2.0, -2.0) + vec2(-1.0, 1.0), 0.0, 1.0);
+  gl_PointSize = ${CELL_HEIGHT}.0 * ratio;
 }
 `;
 
@@ -125,8 +119,7 @@ const FRAGMENT = `#version 300 es
 precision mediump float;
 
 in float light;
-in float fade;
-flat in float glyph;
+flat in vec2 glyph;
 
 uniform sampler2D atlas;
 uniform vec3 shade;
@@ -135,11 +128,9 @@ uniform vec3 glint;
 out vec4 color;
 
 void main() {
-  vec2 cell = vec2(mod(glyph, ${ATLAS_COLUMNS}.0), floor(glyph / ${ATLAS_COLUMNS}.0));
-  float ink = texture(atlas, (cell + gl_PointCoord) / ${ATLAS_COLUMNS}.0).a;
-  float lit = clamp(light, 0.0, 1.0);
-  float alpha = ink * fade * mix(0.2, 1.0, lit);
-  color = vec4(mix(shade, glint, smoothstep(0.1, 0.7, lit)) * alpha, alpha);
+  float ink = texture(atlas, (glyph + gl_PointCoord) / vec2(${VARIANTS}.0, ${RAMP.length}.0)).a;
+  float alpha = ink * mix(0.12, 1.0, smoothstep(0.05, 0.75, light));
+  color = vec4(mix(shade, glint, smoothstep(0.25, 0.85, light)) * alpha, alpha);
 }
 `;
 
@@ -156,6 +147,7 @@ export function createDrape(canvas: HTMLCanvasElement): Drape | null {
   const uniforms = {
     time: uniform('time'),
     screen: uniform('screen'),
+    grid: uniform('grid'),
     ratio: uniform('ratio'),
     pointer: uniform('pointer'),
     shade: uniform('shade'),
@@ -163,15 +155,12 @@ export function createDrape(canvas: HTMLCanvasElement): Drape | null {
   };
 
   gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, seeds(), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  uploadGlyphs(gl);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
 
-  const points = COLUMNS * ROWS;
+  let characters = 0;
+  let glyphRatio = 0;
   let time = Math.random() * 1000;
   let last = 0;
   let frame = 0;
@@ -181,7 +170,7 @@ export function createDrape(canvas: HTMLCanvasElement): Drape | null {
     gl.uniform1f(uniforms.time, time);
     gl.uniform3f(uniforms.pointer, pointer.x, pointer.y, pointer.strength);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.drawArrays(gl.POINTS, 0, canvas.clientWidth < NARROW ? points / 2 : points);
+    gl.drawArrays(gl.POINTS, 0, characters);
   };
 
   const tick = (now: number) => {
@@ -206,17 +195,24 @@ export function createDrape(canvas: HTMLCanvasElement): Drape | null {
     },
     point(x, y) {
       const box = canvas.getBoundingClientRect();
-      pointer.toX = ((x - box.left) / box.width) * 2 - 1;
-      pointer.toY = 1 - ((y - box.top) / box.height) * 2;
-      pointer.to = Math.abs(pointer.toX) <= 1 && Math.abs(pointer.toY) <= 1 ? 1 : 0;
+      pointer.toX = x - box.left;
+      pointer.toY = y - box.top;
+      pointer.to = pointer.toY >= 0 && pointer.toY <= box.height ? 1 : 0;
     },
     resize() {
+      const { clientWidth: width, clientHeight: height } = canvas;
+      if (!width || !height) return;
       const ratio = Math.min(devicePixelRatio, MAX_PIXEL_RATIO);
-      canvas.width = Math.round(canvas.clientWidth * ratio);
-      canvas.height = Math.round(canvas.clientHeight * ratio);
+      const columns = Math.ceil(width / CELL_WIDTH);
+      const rows = Math.ceil(height / CELL_HEIGHT);
+      characters = columns * rows;
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
       gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.uniform2f(uniforms.screen, canvas.clientWidth, canvas.clientHeight || 1);
+      gl.uniform2f(uniforms.screen, width, height);
+      gl.uniform2f(uniforms.grid, columns, rows);
       gl.uniform1f(uniforms.ratio, ratio);
+      if (ratio !== glyphRatio) uploadGlyphs(gl, (glyphRatio = ratio));
       draw();
     },
     recolor() {
@@ -252,38 +248,26 @@ function link(gl: WebGL2RenderingContext): WebGLProgram | null {
   return gl.getProgramParameter(program, gl.LINK_STATUS) ? program : null;
 }
 
-function seeds(): Float32Array {
-  const data = new Float32Array(COLUMNS * ROWS * 4);
-  for (let index = 0; index < COLUMNS * ROWS; index++) {
-    data[index * 4] = (index % COLUMNS) / (COLUMNS - 1);
-    // Even rows first, so half the points still cover the whole cloth.
-    const row = Math.floor(index / COLUMNS) * 2;
-    data[index * 4 + 1] = (row < ROWS ? row : row - ROWS + 1) / (ROWS - 1);
-    data[index * 4 + 2] = Math.random();
-    data[index * 4 + 3] = Math.random();
-  }
-  return data;
-}
-
-function uploadGlyphs(gl: WebGL2RenderingContext): void {
+/** Drawn at the exact size they are shown at, so they stay sharp. */
+function uploadGlyphs(gl: WebGL2RenderingContext, ratio: number): void {
+  const size = Math.round(CELL_HEIGHT * ratio);
   const atlas = document.createElement('canvas');
-  atlas.width = atlas.height = GLYPH_SIZE * ATLAS_COLUMNS;
+  atlas.width = size * VARIANTS;
+  atlas.height = size * RAMP.length;
   const pen = atlas.getContext('2d');
   if (!pen) return;
-  pen.font = `700 ${GLYPH_SIZE * 0.8}px ui-monospace, Menlo, Consolas, monospace`;
+  pen.font = `600 ${size * 0.84}px ui-monospace, Menlo, Consolas, monospace`;
   pen.textAlign = 'center';
   pen.textBaseline = 'middle';
-  GLYPHS.forEach((glyph, index) =>
-    pen.fillText(
-      glyph,
-      ((index % ATLAS_COLUMNS) + 0.5) * GLYPH_SIZE,
-      (Math.floor(index / ATLAS_COLUMNS) + 0.5) * GLYPH_SIZE,
+  RAMP.forEach((glyphs, row) =>
+    [...glyphs].forEach((glyph, column) =>
+      pen.fillText(glyph, (column + 0.5) * size, (row + 0.5) * size),
     ),
   );
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
-  gl.generateMipmap(gl.TEXTURE_2D);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 }
 
 /** Any CSS colour as three numbers from 0 to 1. */
