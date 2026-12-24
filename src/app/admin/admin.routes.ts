@@ -19,7 +19,7 @@ const config: ForgeAdminConfig = {
 
 /** The ForgeCMS admin, in Spanish, at `/admin`. Client-only (see `routeRules` in vite.config.ts). */
 export const routes: Routes = [
-  ...forgeAdminAuthRoutes({ signup: false, locale: 'es' }),
+  ...forgeAdminAuthRoutes({ signup: false, loginCode: true, locale: 'es' }),
   {
     path: '',
     component: ForgeAdminLayoutComponent,

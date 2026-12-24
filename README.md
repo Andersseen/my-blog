@@ -70,6 +70,18 @@ pnpm wrangler delete --name my-blog-medium-sync   # the old cron Worker, no long
 Tables are created on the first request. The article that used to live in `src/content/blog` is
 imported then too.
 
+## Sign in with a code by email
+
+The admin can email a six-digit code instead of asking for the password, which keeps working.
+[Andersend](https://github.com/Andersseen/andersend) sends it.
+
+1. In the Andersend repository, create a key for this blog. It is shown once:
+   `pnpm api-key:create --name my-blog-prod --project-slug my-blog --project-name "Blog" --preset sender --remote`
+2. Here: `pnpm wrangler pages secret put ANDERSEND_API_KEY --project-name my-blog`, and deploy again.
+
+On Cloudflare's free plan the email only reaches addresses verified in the account. If none arrives,
+look at the message in Andersend first: here only a refusal is logged.
+
 ## Documentation
 
 [AGENTS.md](AGENTS.md) (rules) · [architecture](docs/ai/ARCHITECTURE.md) ·
