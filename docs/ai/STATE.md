@@ -9,9 +9,10 @@
   broken on tall windows. It follows noise, not a cycle, and starts at a random point. It stops off screen, in
   hidden tabs and with reduced motion. Andrii does not want his name or self-praise there.
 - Home shows the latest articles as large titles with one changing picture. The bento grid is only for
-  `/blog`: home must not repeat it. The picture holds still while scrolling and slides level with its
-  title when the reader stops.
-- "About this project" on home shows each library: a line of real code and its live result.
+  `/blog`: home must not repeat it. The picture never moves by itself: sliding it to its title
+  was tried and felt dizzying.
+- Home ends with Andrii's other projects, from the `projects` collection and the `home` global of
+  ForgeCMS (first content in `seed-projects.ts`). Strips of the hero's cloth that open on hover or focus.
 - The page lies over the footer and uncovers it at the end (`.curtain`).
 - Dark is honey on ink. Light is the reverse: honey as a field, ink for text and actions.
 - Article tiles carry `on-cover`, which gives them the dark tokens in both themes.

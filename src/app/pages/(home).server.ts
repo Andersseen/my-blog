@@ -2,8 +2,10 @@ import type { PageServerLoad } from '@analogjs/router';
 
 import { allPosts } from '../../server/blog/posts';
 import { getRuntime } from '../../server/cms/runtime';
+import { homeProjects } from '../../server/home/projects';
 
 export const load = async ({ event }: PageServerLoad) => {
-  const posts = await allPosts(await getRuntime(event));
-  return { posts: posts.slice(0, 6), own: posts.find(post => !post.external) };
+  const runtime = await getRuntime(event);
+  const [posts, others] = await Promise.all([allPosts(runtime), homeProjects(runtime)]);
+  return { posts: posts.slice(0, 6), others };
 };

@@ -157,7 +157,7 @@ test('the cloth moves, except with reduced motion', async ({ page }) => {
   ] as const) {
     await page.emulateMedia({ reducedMotion });
     await page.goto('/', { waitUntil: 'networkidle' });
-    const canvas = page.locator('.code-drape canvas');
+    const canvas = page.locator('.code-drape canvas').first();
     // Its own backing size replaces the default one when WebGL starts.
     await expect(canvas).not.toHaveJSProperty('width', 300);
     const before = await canvas.screenshot();
@@ -166,28 +166,29 @@ test('the cloth moves, except with reduced motion', async ({ page }) => {
   }
 });
 
-test('at rest, the picture is level with its title', async ({ page }) => {
+test('each title meets its picture in the middle of the screen', async ({ page }) => {
   await page.goto('/', { waitUntil: 'networkidle' });
-  const rows = page.locator('.latest-row');
-  for (const row of await rows.all()) {
-    // Off centre on purpose: a reader rarely stops exactly at the middle.
-    await row.evaluate(element => {
-      const box = element.getBoundingClientRect();
-      const middle = scrollY + box.top + box.height / 2 - innerHeight / 2;
-      scrollTo({ top: middle + box.height * 0.3, behavior: 'instant' });
-    });
-    await expect
-      .poll(() =>
-        page.evaluate(() => {
-          const middle = (selector: string) => {
-            const box = document.querySelector(selector)?.getBoundingClientRect();
-            return box ? box.top + box.height / 2 : NaN;
-          };
-          return Math.abs(middle('.latest-frame') - middle('.latest-active'));
-        }),
-      )
-      .toBeLessThan(2);
+  for (const row of await page.locator('.latest-row').all()) {
+    await row.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await expect(row).toHaveClass(/latest-active/);
+    const [title, picture] = await Promise.all([
+      row.boundingBox(),
+      page.locator('.latest-stage').boundingBox(),
+    ]);
+    const middle = (box: typeof title) => (box ? box.y + box.height / 2 : NaN);
+    expect(Math.abs(middle(title) - middle(picture))).toBeLessThan(2);
   }
+});
+
+test('the projects come from the CMS, in the language of the page', async ({ page }) => {
+  await page.goto('/uk', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('heading', { level: 2, name: 'Інші проєкти' })).toBeVisible();
+  const last = page.locator('.project').last();
+  await expect(last.locator('.project-summary')).toBeHidden();
+  await last.locator('a').focus();
+  await expect(last.locator('.project-summary')).toBeVisible();
+  await expect(last.locator('.project-summary')).toContainText('Markdown-документація');
+  expect(await last.locator('a').getAttribute('href')).toMatch(/^https:/);
 });
 
 test('the way back to the top shows going down and hides going up', async ({ page }) => {
@@ -231,17 +232,6 @@ test('the language menu marks one option and the current language', async ({ pag
     .locator('.language-option')
     .evaluateAll(options => options.map(option => getComputedStyle(option).backgroundColor));
   expect(colours.filter(colour => colour !== rest)).toHaveLength(1);
-});
-
-test('changing the language in the live examples keeps the place', async ({ page }) => {
-  await page.goto('/', { waitUntil: 'networkidle' });
-  const english = page.locator('app-specimens').getByRole('button', { name: 'EN' });
-  await english.scrollIntoViewIfNeeded();
-  await english.click();
-  await expect(page).toHaveURL(/\/en$/);
-  await page.waitForTimeout(500);
-  await expect(english).toBeInViewport();
-  await expect(english).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('the skip link moves focus to the content', async ({ page }) => {
